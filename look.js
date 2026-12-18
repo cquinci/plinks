@@ -47,6 +47,9 @@ LOOK.arms = (P, robot, rig) => {
   const pad = P.controller ? group(['controller', 'cpad', 'cbtn', 'cstick', 'clight']) : null, cake = P.pancake ? group(['pancake', 'pancaketop', 'butter']) : null, PAN = new THREE.Vector3(282 * S, -62 * S, 42 * S);
   const C0 = [0, -338, 596], TILT = .5;
   const hold = (c, roll, k, mash = 0) => { const x = 205 * k, z = -38, f = [-.62 * k, -.78, .08], n = [-.12 * k, -.2, 1], co = Math.cos(roll), si = Math.sin(roll), R2 = (a, b) => [a * co - b * si, a * si + b * co], [px, pz] = R2(x, z), [fx, fz] = R2(f[0], f[2]), [nx, nz] = R2(n[0], n[2]); return { w: [c[0] + px, c[1] + 118, c[2] + pz], f: [fx, f[1], fz + mash], n: [nx, n[1], nz], pole: [.9 * k, .5, -.7] } };
+  const puck = P.puck ? group(['puck']) : null, PUCK = [225, -392, 14];
+  const tip = u => itemPoint(new THREE.Vector3(u * S, -74 * S, 42 * S)), DISC = new THREE.Vector3(0, -206 * S, 34 * S);
+  const spark = (b, p, rate, cs, v = 14, g = 14, k = 'star') => (b.fx = b.fx || []).push({ p, rate, cs, v, g, k });
   const B0 = rig.R.ball, RB = 104, TOP = [372, -235, 345], REL = 272;
   // the hand sits on the ball at c (a direction from the ball's middle)
   const onBall = (b, c, f, gap = 0) => { const l = Math.hypot(...f); f = f.map(v => v / l); R.set({ w: b.map((v, i) => v + c[i] * (RB + 23 + gap) - f[i] * 62), f, n: c.map(v => -v), pole: [.5, 1, -.2] }) };
@@ -57,6 +60,9 @@ LOOK.arms = (P, robot, rig) => {
   const CARD = new THREE.Vector3(0, -190 * S, 34 * S), FOOT = new THREE.Vector3(0, -58 * S, 97 * S), SPOUT = new THREE.Vector3(214 * S, -173 * S, 42 * S);
   const up = { w: [-425, -90, 770], f: [-.1, 0, 1], n: [0, -1, 0], pole: [-1, .3, -.8] };
   // each move: how long it lasts, and what it does s seconds in. r and l are the two arms; b is the body.
+  // holding something upright: ux leans it outwards, uy leans it back
+  const upr = (x, y, z, ux = 0, uy = 0) => ({ w: [x, y, z], f: [0, -1, uy], n: [-1, 0, ux], pole: [.7, 1, -.3] });
+  const stick = (a, x, y, z) => { const f = [0, -Math.cos(a), Math.sin(a)]; return { w: [x + 42, y - f[1] * 74, z - f[2] * 74], f, n: [-1, 0, 0], pole: [.8, 1, -.2] } };
   const moves = {
     spin: { d: 2.4 }, dribble: { d: 2 * GO + CY * 6 },
     flip: { d: 1.5, run(s, r, l, b) { const q = s / 1.5, u = Math.sin(q * Math.PI); R.item.position.y = -u * 11; R.item.rotation.y = ease(q) * Math.PI * 4; b.look = u * .8; b.down = -u } },
@@ -87,6 +93,30 @@ LOOK.arms = (P, robot, rig) => {
       b.lift = e * (15 + Math.sin(s * 4) * 2.2) - sq * 1.2; b.lean = e * .62 - sq * .1; b.roll = e * Math.sin(s * 2.2) * .16; b.down = -e * 3.4; b.swoosh = e > .5 ? 1 : 0; return [r, l];
     } },
     flex: { d: 2.4, run(s, r, l, b) { const e = env(s, 2.4, .35), p = Math.sin(s * 8) * e; l = blend(l, { w: [-486, -50, 775], f: [.12, -.05, 1], n: [1, -.35, 0], pole: [-.3, .2, -1] }, e); r = { ...r, w: [r.w[0] - p * 22, r.w[1], r.w[2] + p * 18] }; l.w[0] += p * 22; l.w[2] += p * 18; b.hop = Math.abs(p) * 1.6; b.look = Math.sin(s * 2.6) * e * .9; return [r, l] } },
+    // jab, jab, cross, duck, uppercut
+    punch: { d: 4.2, run(s, r, l, b) {
+      const seq = [[.35, -1], [.75, -1], [1.2, 1], [2.35, -1], [2.75, 1], [3.3, 1, 1]], hits = []; for (const [t0, k, up] of seq) { const p = env(s - t0, .36, .1, .2); if (p <= 0) continue; const to = up ? { w: [300 * k, -258, 748], f: [-.15 * k, -.25, 1], n: [-.2 * k, .9, .2], pole: [.5 * k, .2, -1] } : { w: [175 * k, -330, 665], f: [-.12 * k, -1, .05], n: [0, 0, -1], pole: [1 * k, .2, -.5] };
+        if (k > 0) r = blend(r, to, p); else l = blend(l, to, p); b.turn -= k * .34 * p; b.hop += up ? 4 * p : 0; if (p > .85) hits.push(k) }
+      const duck = env(s - 1.7, .5, .18, .2); b.lean = duck * .3; b.lift = -duck * .6; b.roll = Math.sin(s * 9) * .03; b.hop += Math.abs(Math.sin(s * 7)) * .9;
+      b.after = () => hits.forEach(k => { const a = k > 0 ? R : L; spark(b, new THREE.Vector3(0, -150 * S, 0).applyQuaternion(a.ha.quaternion).add(a.ha.position), 70, [0xffe066, 0xffffff, 0xff8a5c], 34, 30) }); return [r, l];
+    } },
+    // a loop, a swoosh and a curtsy
+    magic: { d: 3.6, run(s, r, l, b) { const e = env(s, 3.2, .4, .5), a = s * 5.2, c = env(s - 2.5, 1, .3, .35); r = blend(r, upr(405 + Math.cos(a) * 52, -190 + Math.sin(a) * 30, 640 + Math.sin(a) * 60, .25 + Math.cos(a) * .35, -.35), e * (1 - c)); l = blend(l, { w: [-450, -70, 520 + Math.sin(a) * 20], f: [-.8, -.4, .1], n: [0, -.6, -.8], pole: [-.3, 1, -.3] }, e); b.look = e * .5 * (1 - c); b.down = -e * 1.2 * (1 - c); b.lean = c * .2; b.after = () => e > .5 && spark(b, tip(238), 60, [0xffe066, 0xffffff, 0xff9ed0, 0xc9a6ff], 12, 16); return [r, l] } },
+    // crank, crank, clunk
+    fix: { d: 3.8, run(s, r, l, b) { const e = env(s, 3.6, .4, .45), a = .75 + Math.sin(s * 8) * .42; r = blend(r, { w: [372, -215, 505], f: [0, -Math.cos(a), -Math.sin(a)], n: [-1, 0, 0], pole: [.8, .8, -.2] }, e); l = blend(l, { w: [-330, -200, 520], f: [.2, -.9, .2], n: [.4, 0, -1], pole: [-.9, .8, -.2] }, e); b.gears = e; b.down = e * 1.4; b.look = e * .5; b.dip = e * (.5 + .5 * Math.sin(s * 8)); b.after = () => Math.sin(s * 8) > .6 && e > .6 && spark(b, tip(196), 70, [0xffd23f, 0xffffff, 0xff9a3c], 26, 60); return [r, l] } },
+    // one small hop, very slowly
+    float: { d: 5.6, run(s, r, l, b) { const q = Math.max(0, Math.min(1, (s - .4) / 4.6)), u = Math.sin(q * Math.PI), sq = env(s, .5, .25, .2) + env(s - 5, .5, .1, .35); b.lift = u * 21 - sq * .8; b.roll = Math.sin(q * Math.PI * 2) * .2; b.lean = -.16 * u + sq * .1; b.turn = Math.sin(q * Math.PI * 2) * .35; l = blend(l, { w: [-470, -60, 690], f: [-.8, -.2, .4], n: [0, -.5, -.8], pole: [-.2, .6, -1] }, u); r = { ...r, w: [r.w[0] + 18 * u, r.w[1], r.w[2] + 50 * u] }; b.down = -u * .8; b.dust = s > .35 && s < .6 || s > 5 && s < 5.2 ? 1 : 0; b.after = () => u > .2 && spark(b, new THREE.Vector3((Math.random() - .5) * 60, 20 + Math.random() * 70, (Math.random() - .5) * 40), 9, [0xffffff, 0xbfe4ff], 3, 0); return [r, l] } },
+    // thump the staff, vanish, and pop back
+    spell: { d: 4.2, run(s, r, l, b) { const up = env(s, 1, .55, .15), gone = ease((s - 1.25) / .16) * ease((2.9 - s) / .01), back = s > 2.6 ? Math.min(1, (s - 2.6) / .45) : 0; r = { ...r, w: [r.w[0], r.w[1] - 10 * up, r.w[2] + 85 * up] }; l = blend(l, { w: [-450, -120, 720], f: [-.4, -.3, 1], n: [0, -1, 0], pole: [-.6, .5, -.8] }, env(s, 1.3, .5, .2) + env(s - 2.75, 1.3, .3, .4)); b.scale = s < 1.25 ? 1 : s < 2.6 ? Math.max(.001, 1 - gone) : Math.max(.001, 1 + 2.7 * (back - 1) ** 3 + 1.7 * (back - 1) ** 2); b.turn = back ? (1 - ease(back)) * -4 : 0; b.poof = s > 1.2 && s < 1.42 || s > 2.56 && s < 2.74 ? 1 : 0; b.swirl = s > 1.3 && s < 2.6 ? 1 : 0; b.after = () => up > .3 && spark(b, tip(372), 60, [0x7dffb0, 0xffffff, 0xffe066], 16, 6); return [r, l] } },
+    // point, creak, jackpot
+    treasure: { d: 4.4, run(s, r, l, b) { const e = env(s, 1.6, .4, .5), hip = env(s - 1.5, 2.7, .4, .5); r = blend(r, upr(330, -215, 640, -1.1, -1.2), e); r.w[2] += 30 * env(s - 1.7, 1.6, .2, .3) * Math.abs(Math.sin(s * 8)); l = blend(l, { w: [-440, -90, 740], f: [-.2, -.1, 1], n: [0, -1, 0], pole: [-.8, .4, -.8] }, hip); b.look = -.9 * env(s, 2.6, .4, .5); b.down = env(s, 2.4, .4, .4) * 1.3; b.chest = env(s - .8, 3.4, .35, .4); b.coins = s > 1 && s < 2.4 ? 1 : 0; b.hop = hip * Math.abs(Math.sin((s - 1.6) * 8)) * 4; return [r, l] } },
+    swish: { d: 2.6, run(s, r, l, b) { const e = env(s, 2.5, .35, .4), a = s * 6.5; r = blend(r, upr(400 + Math.sin(a) * 34, -215, 600 + Math.sin(a * 2) * 40, Math.sin(a) * 1.15, -.45), e); l = blend(l, { w: [-322, -95, 452], f: [.8, -.1, -.55], n: [.45, .7, .5], pole: [-1, .5, 0] }, e); b.roll = -Math.sin(a) * .07 * e; b.dip = Math.abs(Math.sin(a)) * e * .6; b.after = () => e > .5 && spark(b, tip(330), 34, [0xffffff, 0xdfe8f2], 6, 8); return [r, l] } },
+    // spin the record and bounce to the beat
+    mix: { d: 5, run(s, r, l, b) { const e = env(s, 4.8, .35, .45), beat = Math.abs(Math.sin(s * 6.6)), a = -(s < 1.2 ? s * 5 : s < 2.2 ? 6 + Math.sin((s - 1.2) * 22) * .9 : 6 + (s - 2.2) * 9); R.item.rotation.z = a * e; R.item.position.copy(DISC).sub(DISC.clone().applyEuler(R.item.rotation)); r = { ...r, w: [r.w[0], r.w[1], r.w[2] + beat * 22 * e] }; l = blend(l, { w: [-440, -90, 700 + beat * 80], f: [-.15, -.1, 1], n: [0, -1, 0], pole: [-.8, .4, -.8] }, e); b.hop = beat * 1.7 * e; b.down = beat * 1.5 * e; b.roll = Math.sin(s * 6.6) * .07 * e; b.lights = e; b.sparkle = 0; b.after = () => e > .5 && beat > .85 && spark(b, new THREE.Vector3((Math.random() - .5) * 70, 40 + Math.random() * 45, 10), 40, [0xff4fd8, 0x00e0cc, 0xffe066], 10, 8); return [r, l] } },
+    // wind up, slap it, and a new puck drops in
+    shoot: { d: 3.6, run(s, r, l, b) { const A = .35; let a = A; if (s < .7) a = mix(A, -.95, ease(s / .7)); else if (s < .95) a = mix(-.95, 1.15, ((s - .7) / .25) ** 1.4); else a = mix(1.15, A, ease((s - 1.3) / .7)); const k = Math.max(0, -a); r = stick(a, 330 + 50 * k, -185 + 20 * k, 470 + 20 * Math.abs(a - A)); l = blend(l, { w: [-430, -60, 560], f: [-.6, -.3, -.2], n: [0, -.4, -.9], pole: [-.4, 1, -.3] }, env(s, 2, .4, .5)); b.turn = s < .7 ? .28 * ease(s / .6) : mix(.28, -.3, ease((s - .7) / .25)) + .3 * ease((s - 1.4) / .6) + 0; b.lean = .1 * env(s - .6, .9, .15, .4); b.look = s < 1 ? .4 : 0; b.down = s < .9 ? 1.2 * ease(s / .4) : 0;
+      const hit = .86; if (s > hit && s < 2.5) { const q = s - hit; b.puck = [PUCK[0] - q * 300, PUCK[1] - q * 2500, PUCK[2] + Math.max(0, q * 900 - q * q * 500)]; if (q > .8) b.puck = null } else if (s >= 2.5) { const q = Math.min(1, (s - 2.5) / .55), h = q < .6 ? 1 - (q / .6) ** 2 : .12 * Math.sin((q - .6) / .4 * Math.PI); b.puck = [PUCK[0], PUCK[1], PUCK[2] + h * 900] }
+      b.gone = s > hit && s < 2.5 && !b.puck; b.after = () => s > hit - .02 && s < hit + .16 && spark(b, V(PUCK[0], PUCK[1], 30).multiplyScalar(S), 200, [0xffffff, 0xd8f0ff], 34, 60); return [r, l] } },
     // thumbs go wild, lean into the turns, then celebrate
     play: { d: 4.6, run(s, r, l, b) { const e = env(s, 3.5, .35), win = env(s - 3.3, 1.3, .25, .4), a = Math.sin(s * 3.1) * .42 * e, m = k => Math.sin(s * 27 + k) * .16 * e, c = [C0[0] + a * 70, C0[1] - 10 * e, C0[2] + 14 * e + Math.sin(s * 12) * 4 * e + win * 40]; b.pad = { c, roll: a }; b.roll = -a * .3; b.look = -a * .5; b.down = e * 1.1; b.hop = win * Math.abs(Math.sin(s * 9)) * 4; b.sparkle = win > .5 ? 2 : 0; b.lean = e * .05; return [hold(c, a, 1, m(0)), hold(c, a, -1, m(2))] } },
     // dip, flip, catch
@@ -105,6 +135,7 @@ LOOK.arms = (P, robot, rig) => {
       if (act && moves[act].run) [r, l] = moves[act].run(m.s, r, l, body) || [r, l];
       L.set(l);
       if (pad) { const { c, roll } = body.pad; pad.position.copy(V(...c)).multiplyScalar(S); pad.rotation.set(TILT, 0, roll) }
+      if (puck) { const p = body.puck || PUCK; puck.visible = !body.gone; puck.position.copy(V(...p)).multiplyScalar(S) }
       if (!ball) { R.set(r);
         if (cake) { const k = body.cake || { up: 0, turn: 0, sq: 0 }; R.item.updateMatrix(); R.ha.updateMatrix(); cake.position.copy(PAN).applyMatrix4(R.ha.matrix); cake.position.y += .75 + k.up; cake.rotation.set(k.up > 1 ? k.turn * 2 / 1.5 : 0, .3, 0); cake.scale.set(1 + k.sq * .1, 1 - k.sq * .35, 1 + k.sq * .1) } body.after && body.after(); return body }
       let b = B0.slice(), c = [0, 0, -1], f = [-.12, -1, .1], gap = 0, sq = 1; b[2] += sway * 6 + j * 30;
@@ -136,8 +167,16 @@ LOOK.rigs = {
   superhero: { R: { hold: { w: [486, -50, 775], f: [-.12, -.05, 1], n: [-1, -.35, 0], pole: [.3, .2, -1] } }, L: { hold: { w: [-322, -95, 452], f: [.8, -.1, -.55], n: [.45, .7, .5], pole: [-1, .5, 0] } } },
   dancer: { R: { hold: { w: [455, -50, 775], f: [.25, 0, 1], n: [-.3, -1, 0], pole: [.4, .2, -1] } }, L: { hold: { w: [-432, -70, 510], f: [-.8, -.4, -.25], n: [0, -.6, -.8], pole: [-.3, 1, -.4] } } },
   gamer: { R: {}, L: {} },
+  fighter: { R: { hold: { w: [268, -236, 612], f: [-.12, -.45, .95], n: [-.35, .9, .35], pole: [.7, .4, -.8] }, item: ['cuff_R'] }, L: { hold: { w: [-280, -228, 588], f: [.12, -.5, .9], n: [.35, .85, .4], pole: [-.7, .4, -.8] }, item: ['cuff_L'] } },
+  princess: { R: { hold: { w: [396, -130, 525], f: [0, -1, -.15], n: [-1, 0, .22], pole: [.6, 1, -.3] }, item: ['wandstick', 'wandstar'] }, L: { hold: { w: [-424, -60, 455], f: [-.75, -.3, -.5], n: [.2, -.6, -.7], pole: [-.3, 1, -.4] } } },
+  engineer: { R: { hold: { w: [398, -130, 525], f: [0, -1, -.1], n: [-1, 0, .2], pole: [.6, 1, -.3] }, item: ['wrench'] }, L: {} },
+  astronaut: { R: { hold: { w: [412, -76, 462], f: [0, -1, 0], n: [-1, 0, 0], pole: [.6, 1, -.2] }, item: ['flagpole', 'flagcloth', 'flagstar'] }, L: {} },
+  wizard: { R: { hold: { w: [418, -92, 462], f: [0, -1, 0], n: [-1, 0, 0], pole: [.6, 1, -.2] }, item: ['staffpole', 'orb'] }, L: {} },
+  pirate: { R: { hold: { w: [402, -130, 520], f: [0, -1, -.15], n: [-1, 0, .25], pole: [.6, 1, -.3] }, item: ['blade', 'hilt'] }, L: {} },
+  dj: { R: { hold: { w: [400, -205, 545], f: [.1, .1, 1], n: [-.22, -1, .08], pole: [.5, .5, -1] }, item: ['record', 'label', 'labeldot'] }, L: { hold: { w: [-424, -60, 470], f: [-.75, -.3, -.5], n: [.2, -.6, -.7], pole: [-.3, 1, -.4] } } },
+  hockey: { R: { hold: { w: [372, -115.5, 444.6], f: [0, -.939, .343], n: [-1, 0, 0], pole: [.8, 1, -.2] }, item: ['hstick', 'tape', 'butt'] }, L: {} },
   chef: { R: { hold: { w: [386, -78, 560], f: [0, 0, -1], n: [-1, 0, 0], pole: [.6, 1, -.2] }, item: ['pan', 'panhandle'] }, L: { hold: { w: [-392, -120, 560], f: [0, -1, .1], n: [1, .1, 0], pole: [-.7, 1, -.3] }, item: ['spatstick', 'spatula'] } },
   gardener: { R: { hold: { w: [378, -120, 520], f: [0, 0, -1], n: [-1, 0, 0], pole: [.6, 1, -.2] }, item: ['can'] }, L: {} }
 };
 LOOK.unpack = async url => { const raw = atob((await (await fetch(url)).json()).glb), bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i); return new Promise((ok, no) => new THREE.GLTFLoader().parse(bin.buffer, '', ok, no)) };
-LOOK.paint = m => { m.side = THREE.DoubleSide; Object.assign(m, m.name === 'silver' ? { ...LOOK.silver, color: new THREE.Color(LOOK.silver.color) } : LOOK.plastic); if (m.name === 'glow') { m.emissive = m.color.clone(); m.emissiveIntensity = .5 } };
+LOOK.paint = m => { if (m.name === 'glass') { Object.assign(m, { side: THREE.FrontSide, transparent: true, opacity: .2, depthWrite: false, metalness: 0, roughness: .08, envMapIntensity: 1.2 }); return } m.side = THREE.DoubleSide; Object.assign(m, m.name === 'silver' ? { ...LOOK.silver, color: new THREE.Color(LOOK.silver.color) } : LOOK.plastic); if (m.name === 'glow') { m.emissive = m.color.clone(); m.emissiveIntensity = .5 } };

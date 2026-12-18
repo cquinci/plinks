@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #scan svg{flex:none;width:44px;height:44px}
 #crew{list-style:none;margin:clamp(14px,2.5vw,28px) auto 0;padding:0;max-width:1240px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,44%),1fr));gap:clamp(18px,2.4vw,30px) 12px}
 #crew li{text-align:center;line-height:1.2}
-#crew img{display:block;width:100%;height:auto;aspect-ratio:400/526}
+#crew img{display:block;width:100%;height:auto;aspect-ratio:400/591}
 #crew .up{display:block;width:100%;padding:0 0 12px;background:none;border-radius:24px;transition:transform .15s}#crew .up:hover{transform:translateY(-4px)}#crew .up:active{transform:scale(.97)}
 #crew i{display:inline-block;margin-top:8px;padding:8px 20px;border-radius:20px;background:var(--hot);color:var(--hotink);font-style:normal;font-weight:600}
 #crew b{display:block;font-size:20px;font-weight:600;margin-top:8px}#crew span{font-size:16px}
@@ -92,6 +92,7 @@ footer{font-size:15px;line-height:1.4}
 </main>
 <script src="friends.js"></script>
 <script src="look.js"></script>
+<script src="stages.js"></script>
 <script>
 const ROBOTS={};let ROBOT=null;
 {
@@ -100,11 +101,11 @@ const ROBOTS={};let ROBOT=null;
 const $=i=>document.getElementById(i),crew=$('crew');let awake=null,libs=null;
 const el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
 for(const f of FRIENDS){
- const li=el('li'),im=new Image(400,526),open=!CHIPS_ONLY&&f.lines,box=open?el('button'):li;im.src=`friends/${f.id}.webp`;im.alt='';
+ const li=el('li'),im=new Image(400,591),open=!CHIPS_ONLY&&f.lines,box=open?el('button'):li;im.src=`friends/${f.id}.webp`;im.alt='';
  box.append(im,el('b',f.name),el('span',f.role));
  if(open){box.type='button';box.className='up';box.onclick=()=>location.hash=f.id;box.append(el('br'),el('i','Say hi'));li.append(box)}
  crew.append(li)}
-const hint=CHIPS_ONLY?"Hold a phone to your Plink's head to wake them up!":'The Plinks are waking up one by one. Tap "Say hi" to meet one!';$('scanmsg').textContent=hint;
+const hint=CHIPS_ONLY?"Hold a phone to your Plink's head to wake them up!":'All the Plinks are awake! Tap "Say hi" to meet one.';$('scanmsg').textContent=hint;
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.body.append(s)});
 const show=on=>{$('home').hidden=on;$('bot').hidden=!on;scrollTo(0,0);if(!on){awake=null;if(window.stop3D)stop3D();if(window.speechSynthesis)speechSynthesis.cancel()}};
@@ -202,18 +203,20 @@ try{
  const rr=(w,r)=>{const s=new THREE.Shape(),a=w/2;s.moveTo(-a+r,-a);s.lineTo(a-r,-a);s.quadraticCurveTo(a,-a,a,-a+r);s.lineTo(a,a-r);s.quadraticCurveTo(a,a,a-r,a);s.lineTo(-a+r,a);s.quadraticCurveTo(-a,a,-a,a-r);s.lineTo(-a,-a+r);s.quadraticCurveTo(-a,-a,-a+r,-a);return s};
  const bed=new THREE.Mesh(new THREE.ExtrudeGeometry(rr(62,6),{depth:2,bevelEnabled:true,bevelSize:.5,bevelThickness:.5,bevelSegments:2}),new THREE.MeshStandardMaterial({color:0x1d242c,roughness:.85,envMapIntensity:.35}));bed.rotation.x=-Math.PI/2;bed.position.y=-2.5;bed.receiveShadow=true;turn.add(bed);
  const tint=c=>bed.material.color.set(c).convertSRGBToLinear(),pal=(c,o={})=>new THREE.MeshStandardMaterial({...LOOK.plastic,color:new THREE.Color(c).convertSRGBToLinear(),...o}),slab=(x,z,w,d,c,h=.12)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),pal(c));m.position.set(x,h/2,z);m.receiveShadow=true;turn.add(m)};
+ let stage3=null;const kit={THREE,turn,tint,slab,pal};
  const court=ROBOT.floor==='court',mat=ROBOT.floor==='cards',gp=[],seg=(...a)=>gp.push(...a),arc=(x,z,r,a,b)=>{for(let i=0;i<40;i++){const p=a+(b-a)*i/40,q=a+(b-a)*(i+1)/40;seg(x+Math.cos(p)*r,.06,z+Math.sin(p)*r,x+Math.cos(q)*r,.06,z+Math.sin(q)*r)}};
- if(court){bed.material.color.set(0xc98a4b).convertSRGBToLinear();const b=28;seg(-b,.06,-b,b,.06,-b,b,.06,-b,b,.06,b,b,.06,b,-b,.06,b,-b,.06,b,-b,.06,-b,-10,.06,-b,-10,.06,4,10,.06,-b,10,.06,4,-10,.06,4,10,.06,4);arc(0,4,10,0,Math.PI);arc(0,-b,25,.0,Math.PI)}
+ kit.seg=seg;kit.arc=arc;if(court){bed.material.color.set(0xc98a4b).convertSRGBToLinear();const b=28;seg(-b,.06,-b,b,.06,-b,b,.06,-b,b,.06,b,b,.06,b,-b,.06,b,-b,.06,b,-b,.06,-b,-10,.06,-b,-10,.06,4,10,.06,-b,10,.06,4,-10,.06,4,10,.06,4);arc(0,4,10,0,Math.PI);arc(0,-b,25,.0,Math.PI)}
  else if(ROBOT.floor==='field'){tint(0x2c8a43);for(let z=-24;z<=24;z+=8)seg(-28,.06,z,28,.06,z);for(let z=-28;z<=28;z+=2)for(const x of[-9,9])seg(x-.9,.06,z,x+.9,.06,z);slab(0,-27.5,57,6,0x1d42ba)}
  else if(ROBOT.floor==='stage'){tint(0x5b3a94);arc(0,0,27,0,Math.PI*2);arc(0,0,25.6,0,Math.PI*2);for(let i=0;i<12;i++){const a=i*Math.PI/6;slab(Math.cos(a)*23,Math.sin(a)*23,1.5,1.5,0xffe066)}}
  else if(ROBOT.floor==='roof'){tint(0x475569);const p=i=>{const r=i%2?11:26,a=-Math.PI/2+i*Math.PI/5;return[Math.cos(a)*r,.06,Math.sin(a)*r]};for(let i=0;i<10;i++)seg(...p(i),...p(i+1));arc(0,0,28,0,Math.PI*2)}
+ else if(STAGES[ROBOT.floor])stage3=STAGES[ROBOT.floor](kit);
  else if(ROBOT.floor==='kitchen'){tint(0xf2efe6);for(let i=0;i<6;i++)for(let k=0;k<6;k++)if((i+k)%2)slab(-25+i*10,-25+k*10,10,10,0xd8453c,.1)}
  else if(ROBOT.floor==='arcade'){tint(0x1c1638);for(let i=-27;i<=27;i+=6)seg(-27,.06,i,27,.06,i,i,.06,-27,i,.06,27);const px=['.xx..xx.','xxxxxxxx','xxxxxxxx','.xxxxxx.','..xxxx..','...xx...'];for(const[r,row]of px.entries())for(let k=0;k<8;k++)if(row[k]==='x')slab(12+k*1.7,16+r*1.7,1.6,1.6,0xff4fa0,.5);for(const[x,z,c]of[[-21,21,0xff4fa0],[-15,21,0x35c8f5],[-21,15,0xffd21f]])slab(x,z,4.6,4.6,c,1.2)}
  else if(ROBOT.floor==='garden'){tint(0x57a844);slab(16,16,28,27,0x6b4426,1);slab(-20,20,16,18,0x6b4426,1)}
  else if(mat){bed.material.color.set(0x0f5f63).convertSRGBToLinear();const box=(x,z)=>{const a=5.6,b=7.8;seg(x-a,.06,z-b,x+a,.06,z-b,x+a,.06,z-b,x+a,.06,z+b,x+a,.06,z+b,x-a,.06,z+b,x-a,.06,z+b,x-a,.06,z-b)};for(const x of[-21,-7,7,21])for(const z of[-18.5,0,18.5])box(x,z);
   for(const[x,z,k,r]of[[-21,18.5,0xff7a3c,.1],[21,18.5,0x7b5cf0,-.12],[21,-18.5,0xffd23f,.05],[-7,-18.5,0xe94f6a,-.06]]){const q=new THREE.Group();q.position.set(x,.35,z);q.rotation.y=r;const pl=(w,h,y,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.5,h),new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),...LOOK.plastic}));m.position.y=y;m.receiveShadow=true;q.add(m)};pl(9.6,13.4,0,0xf3f6f9);pl(8,9,.12,k);turn.add(q)}}
  else for(let i=-25;i<=25;i+=10)seg(-27,.06,i,27,.06,i,i,.06,-27,i,.06,27);
- turn.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(gp,3)),new THREE.LineBasicMaterial({color:{court:0xffffff,cards:0x59b5b0,field:0xe8f7ea,stage:0xffb3dc,roof:0xffd23f,arcade:0x6a4be0}[ROBOT.floor]||0x56636f})));
+ turn.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(gp,3)),new THREE.LineBasicMaterial({color:{court:0xffffff,cards:0x59b5b0,field:0xe8f7ea,stage:0xffb3dc,roof:0xffd23f,arcade:0x6a4be0,...STAGES.lines}[ROBOT.floor]||0x56636f})));
  // robot
  const g=await LOOK.unpack(ROBOT.model);if(!still())return;
  const P={},rig=ROBOT.rig;g.scene.traverse(o=>{if(o.isMesh)P[o.name]=o});
@@ -246,8 +249,8 @@ try{
  const food=new THREE.Mesh(new THREE.TubeGeometry(coil,90,1.15,10),pal(0xffffff));food.visible=false;food.castShadow=true;robot.add(food);let fs=-1,meal=null;
  const glow=P.happy_eyes.material,maw=new THREE.Mesh(new THREE.TorusGeometry(2.7,.8,12,36),P.happy_eyes.material);maw.visible=false;head.add(maw);const glow0=glow.color.clone();let flash=0;const mouthAt=()=>new THREE.Vector3(0,pivot[face+'_mouth'].position.y,18.6).applyEuler(head.rotation).add(head.position);
  // ---------- little bits that fly around: crumbs, sparkles, water ----------
- const bits=[],shapes={crumb:new THREE.BoxGeometry(1,.8,1.2),star:new THREE.OctahedronGeometry(.9),drop:new THREE.SphereGeometry(.62,8,6)};
- const toss=(kind,at,col,v,life,g)=>{if(bits.length>90)return;const m=new THREE.Mesh(shapes[kind],kind==='star'?new THREE.MeshBasicMaterial({color:col}):new THREE.MeshStandardMaterial({color:col,roughness:.4}));robot.updateMatrix();m.position.copy(at).applyMatrix4(robot.matrix);m.userData={v,life,max:life,g};turn.add(m);bits.push(m)};
+ const bits=[],shapes={crumb:new THREE.BoxGeometry(1,.8,1.2),star:new THREE.OctahedronGeometry(.9),drop:new THREE.SphereGeometry(.62,8,6),coin:new THREE.CylinderGeometry(1.5,1.5,.45,18)};
+ const toss=kit.toss=(kind,at,col,v,life,g,world)=>{if(bits.length>130)return;const m=new THREE.Mesh(shapes[kind],kind==='star'?new THREE.MeshBasicMaterial({color:col}):new THREE.MeshStandardMaterial({color:col,roughness:.4}));m.position.copy(at);if(!world){robot.updateMatrix();m.position.applyMatrix4(robot.matrix)}m.userData={v,life,max:life,g};turn.add(m);bits.push(m)};
  const rnd=s=>(Math.random()-.5)*s,pickc=a=>new THREE.Color(a[Math.random()*a.length|0]);
  // ---------- Sprout's flower ----------
  let grow=.55,bloom=null;if(ROBOT.floor==='garden'){
@@ -282,6 +285,8 @@ try{
   flash=Math.max(0,flash-d);if(meal){const k=Math.min(1,flash/.5);glow.color.copy(glow0).lerp(meal.c,k);glow.emissive.copy(glow.color)}
   if(body.sparkle&&Math.random()<d*(body.sparkle===1?24:30)){const p=body.sparkle===1?ik.card().add(new THREE.Vector3(rnd(16),rnd(20),2)):new THREE.Vector3(rnd(50),8+Math.random()*60,rnd(50));toss('star',p,pickc([0xffe066,0xffffff,body.sparkle===1?0x7fe3ff:0xff9ed0]),new THREE.Vector3(rnd(14),6+Math.random()*12,rnd(10)),.75,10)}
   if(body.swoosh&&Math.random()<d*22)toss('star',new THREE.Vector3(rnd(50),Math.random()*70,rnd(30)-12),pickc([0xffffff,0xbfeaff]),new THREE.Vector3(0,-70,-30),.5,0);
+  if(stage3)stage3(d,body,t);robot.scale.setScalar(body.scale===undefined?1:body.scale);
+  if(body.fx)for(const f of body.fx)if(Math.random()<d*f.rate)toss(f.k,f.p.clone().add(new THREE.Vector3(rnd(3),rnd(3),rnd(3))),pickc(f.cs),new THREE.Vector3(rnd(f.v*2),rnd(f.v)+f.v*.4,rnd(f.v*2)),.7,f.g);
   if(body.steam)for(let i=0;i<2;i++)toss('star',ik.cake().add(new THREE.Vector3(rnd(10),1,rnd(10))),pickc([0xffffff,0xffe9c2]),new THREE.Vector3(rnd(12),14+Math.random()*12,rnd(12)),.6,12);
   if(body.pour&&Math.random()<d*60){toss('drop',ik.spout().add(new THREE.Vector3(rnd(2.6),0,rnd(2))),new THREE.Color(0x2f9df0),new THREE.Vector3(rnd(3),-6,5+rnd(3)),.55,110)}
   if(body.pour)grow=Math.min(1,grow+d*.38);if(bloom){const g=.25+.75*ease(grow);bloom.scale.set(g,g*(1+Math.sin(t*6)*.02*(body.pour||0)),g);bloom.userData.hd.scale.setScalar(.25+.75*ease(grow*1.6-.6));bloom.rotation.z=Math.sin(t*1.3)*.04}
