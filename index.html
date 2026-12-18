@@ -39,6 +39,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
  <header><div><h2>Meet the Plinks</h2><p id="tag">Print. Tap. Plink!</p></div>
  <p id="scan"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><rect x="5" y="6" width="17" height="32" rx="4"/><path d="M11 33h5M28 16q4 6 0 12M34 11q8 11 0 22"/></svg><span id="scanmsg" role="status"></span></p></header>
  <ul id="crew"></ul>
+ <footer id="homenote">Grown-ups: Plinks are pretend characters, not live AI. Every line was written ahead of time, there's nowhere to type, and this page doesn't save anything. They only pretend to eat plastic, so please keep real plastic bits away from little mouths.</footer>
 </div>
 <style>
 main{min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
@@ -63,20 +64,40 @@ h1 small{display:block;font-size:17px;font-weight:500;margin-top:6px}
 #opts button:active{transform:scale(.97)}#opts.one{grid-template-columns:1fr}
 #opts .hot{background:var(--hot);color:var(--hotink);font-weight:600}#opts .ok{background:var(--ok)}#opts .no{background:var(--no)}
 #opts button:disabled{cursor:default;opacity:1}
+#close{display:none;position:absolute;z-index:1;left:14px;top:12px;width:44px;height:44px;place-items:center;border-radius:50%;background:var(--card)}
+#homenote{max-width:1240px;margin:28px auto 0}
 #back{align-self:flex-start;min-height:44px;padding:8px 18px;border-radius:22px;background:none;box-shadow:inset 0 0 0 2px var(--ink)}
 footer{font-size:15px;line-height:1.4}
+#topics{display:none}#poster:not([hidden])~#load{display:none}#poster{position:absolute;z-index:0;inset:56px 0 var(--pad,0px);width:100%;height:calc(100% - 56px - var(--pad,0px));object-fit:contain;pointer-events:none}
+#acts{display:flex;gap:10px;justify-content:flex-end}
+.note{display:none}
+/* phones: the robot fills the whole screen and the words sit on top, at the bottom */
 @media(max-width:699px){
- #yum{left:16px;right:16px;bottom:24px;max-width:none;padding:8px 14px;font-size:16px;text-align:center}
- main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
- #stage{height:43vh;height:43svh;min-height:270px;position:relative;background:radial-gradient(closest-side at 50% 50%,var(--sky2),var(--sky))}
- #talk{justify-content:flex-start;padding:0 16px 20px;gap:12px}
- #bubble{padding:16px 18px;min-height:136px;border-radius:22px}
- #bubble::before{left:calc(50% - 10px);top:-17px;border:10px solid transparent;border-bottom:18px solid var(--card);border-top:0}
- #opts button{min-height:52px;font-size:17px}
+ #bot{display:block;position:fixed;inset:0;min-height:0;overflow:hidden;background:var(--sky)}
+ #stage{position:absolute;inset:0;height:auto;background:radial-gradient(circle at 50% 38%,var(--sky2),var(--sky) 62vh)}
+ #stage canvas{touch-action:none}
+ #yum{left:16px;right:16px;bottom:calc(var(--pad,0px) + 14px);max-width:none;padding:8px 14px;font-size:16px;text-align:center}
+ #talk{position:absolute;left:0;right:0;bottom:0;z-index:2;justify-content:flex-end;gap:10px;padding:0 max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none}
+ #talk>*{pointer-events:auto}
+ #bubble{padding:14px 16px;min-height:0;gap:10px;border-radius:22px}
+ #bubble::before{left:calc(50% - 10px);top:-15px;border:10px solid transparent;border-bottom:16px solid var(--card);border-top:0}
+ #line{font-size:18px;max-height:32vh;overflow-y:auto}
+ #topics{display:block;min-height:48px;padding:10px 20px;border-radius:24px;background:none;box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}
+ #topics.hot{background:var(--hot);color:var(--hotink);box-shadow:none}
+ #bot:not(.big) #topics,#bot.big #opts,#bot.waking #talk,#bot.waking #feed,#bot.waking #say{display:none}
+ #opts{max-height:42vh;overflow-y:auto}#opts button{min-height:50px;padding:8px 14px;font-size:17px;box-shadow:0 1px 5px #0003}
+ #opts.menu{display:grid;grid-template:repeat(2,50px)/none;grid-auto-flow:column;grid-auto-columns:minmax(150px,44%);overflow:auto hidden;margin:0 -14px;padding:0 14px 3px;scroll-padding:14px;scroll-snap-type:x proximity;scrollbar-width:none}
+ #opts.menu button{scroll-snap-align:start}
+ #back{display:none}
+ #talk footer{display:none}.note{display:block;margin:0;text-align:center;font-size:13px}
+ #bot h1{left:66px;top:14px;font-size:27px}#bot h1 small{font-size:15px;margin-top:3px}
+ #close{display:grid}
 }
 </style>
 <main id="bot" hidden>
  <section id="stage" aria-label="The robot in 3D. Drag to spin.">
+  <img id="poster" alt="" hidden>
+  <button id="close" type="button" aria-label="See all the Plinks"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18"/></svg></button>
   <h1><span id="who">Meet OG</span><small>Drag me to spin!</small></h1>
   <button id="say" type="button" aria-pressed="false" hidden>Read aloud</button>
   <div id="yum" role="status" hidden></div>
@@ -84,9 +105,10 @@ footer{font-size:15px;line-height:1.4}
   <div id="load" role="status">Warming up…</div>
  </section>
  <section id="talk">
-  <div id="bubble"><p id="line" aria-live="polite"></p><button id="next" type="button" hidden>Next</button></div>
+  <div id="bubble"><p id="line" aria-live="polite"></p><div id="acts"><button id="topics" type="button">Topics</button><button id="next" type="button" hidden>Next</button></div></div>
   <div id="opts"></div>
   <button id="back" type="button">See all the Plinks</button>
+  <p class="note">Pretend character, not live AI. Every line is pre-written.</p>
   <footer>Grown-ups: Plinks are pretend characters, not live AI. Every line was written ahead of time, there's nowhere to type, and this page doesn't save anything. They only pretend to eat plastic, so please keep real plastic bits away from little mouths.</footer>
  </section>
 </main>
@@ -98,17 +120,21 @@ const ROBOTS={};let ROBOT=null;
 {
 // ---------- home page and the chip check ----------
 // A chip opens this page with its code after the #, such as #og-xxxx. No matching code, no robot.
-const $=i=>document.getElementById(i),crew=$('crew');let awake=null,libs=null;
+const $=i=>document.getElementById(i),crew=$('crew'),phone=matchMedia('(max-width:699px)');let from=null,awake=null,libs=null;
 const el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
 for(const f of FRIENDS){
  const li=el('li'),im=new Image(400,591),open=!CHIPS_ONLY&&f.lines,box=open?el('button'):li;im.src=`friends/${f.id}.webp`;im.alt='';
  box.append(im,el('b',f.name),el('span',f.role));
- if(open){box.type='button';box.className='up';box.onclick=()=>location.hash=f.id;box.append(el('br'),el('i','Say hi'));li.append(box)}
+ if(open){box.type='button';box.className='up';box.onclick=()=>{from=im.getBoundingClientRect();if(phone.matches&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});location.hash=f.id};box.append(el('br'),el('i','Say hi'));li.append(box)}
  crew.append(li)}
 const hint=CHIPS_ONLY?"Hold a phone to your Plink's head to wake them up!":'All the Plinks are awake! Tap "Say hi" to meet one.';$('scanmsg').textContent=hint;
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.body.append(s)});
-const show=on=>{$('home').hidden=on;$('bot').hidden=!on;scrollTo(0,0);if(!on){awake=null;if(window.stop3D)stop3D();if(window.speechSynthesis)speechSynthesis.cancel()}};
+// phones only: show the robot's picture full screen at once, while the 3D one loads behind it
+const blowUp=f=>{const p=$('poster');p.src=`friends/${f.id}.webp`;p.hidden=false;$('who').textContent=f.name;$('bot').classList.add('waking');show(true);if(!from)return;
+ const r=p.getBoundingClientRect(),k=Math.min(r.width/400,r.height/591),s=from.width/(400*k),x=from.x+from.width/2-(r.x+r.width/2),y=from.y+from.height/2-(r.y+r.height/2);
+ p.animate([{transform:`translate(${x}px,${y}px) scale(${s})`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,1.25,.4,1)'});from=null};
+const show=on=>{$('home').hidden=on;$('bot').hidden=!on;scrollTo(0,0);if(!on){awake=null;$('poster').hidden=true;$('bot').classList.remove('waking','big');if(window.stop3D)stop3D();if(window.speechSynthesis)speechSynthesis.cancel()}};
 async function find(code){
  if(!CHIPS_ONLY){const f=FRIENDS.find(x=>x.id===code&&x.lines);if(f)return f}
  try{const k=await sha(code);return FRIENDS.find(x=>x.key===k)}catch(e){}
@@ -118,13 +144,13 @@ async function route(){
  const f=await find(code);if(location.hash.slice(1)!==code)return;
  if(!f){show(false);$('scanmsg').textContent="Hmm, I don't know that chip. Try scanning your Plink again!";return}
  if(awake===f.id)return;
- show(false);awake=f.id;const still=()=>awake===f.id;
+ show(false);awake=f.id;const still=()=>awake===f.id;if(phone.matches)blowUp(f);
  try{if(!ROBOTS[f.id])await script(f.lines)}catch(e){show(false);$('scanmsg').textContent="That Plink couldn't wake up. Check your internet and try again!";return}
- if(!still())return;ROBOT=ROBOTS[f.id];$('who').textContent='Meet '+ROBOT.name;show(true);startTalk();
+ if(!still())return;ROBOT=ROBOTS[f.id];$('who').textContent=(phone.matches?'':'Meet ')+ROBOT.name;$('bot').classList.remove('waking');show(true);startTalk();
  try{await(libs??=(async()=>{for(const u of['lib/three.min.js','lib/GLTFLoader.js'])await script(u)})())}catch(e){libs=null;console.error(e)}
  if(still())start3D(still);
 }
-$('back').onclick=()=>{location.hash='';show(false)};
+$('back').onclick=$('close').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});location.hash='';show(false)};
 addEventListener('hashchange',route);addEventListener('DOMContentLoaded',route);
 }
 </script>
@@ -142,30 +168,33 @@ function speak(l){
  bot.face(o.face||'happy');if(o.do)bot.act(o.do);bot.talk(Math.min(4,o.t.length*.045));
  utter(o.t);
 }
+// big: just the robot and what he's saying. Only phones look different.
+const main=$('bot'),topics=$('topics'),big=b=>{main.classList.toggle('big',b);topics.classList.toggle('hot',next.hidden);if(!b)opts.scrollLeft=0};
+topics.onclick=()=>big(false);
 function buttons(list,one){opts.className=one?'one':'';opts.replaceChildren(...list.map(b=>{const e=document.createElement('button');e.type='button';e.textContent=b.label;if(b.hot)e.className='hot';e.onclick=()=>b.go(e);return e}))}
-function then(label,f){after=f;next.hidden=!f;next.textContent=label||''}
+function then(label,f){after=f;next.hidden=!f;next.textContent=label||'';topics.classList.toggle('hot',!f)}
 next.onclick=()=>after&&after();
-const menu=()=>buttons(ROBOT.topics.map(t=>({label:t.label,hot:t.quiz,go:()=>open(t)})));
-function home(){bot.act('build');speak(pick(ROBOT.back));then();menu()}
+const menu=()=>{buttons(ROBOT.topics.map(t=>({label:t.label,hot:t.quiz,go:()=>open(t)})));opts.classList.add('menu')};
+function home(){bot.act('build');speak(pick(ROBOT.back));then();menu();big(false)}
 function play(lines,end,i=0){
- speak(lines[i]);const last=i===lines.length-1;
+ speak(lines[i]);big(true);const last=i===lines.length-1;
  if(last)then(end?.label||'Done',end?.go||home);else then('Next',()=>play(lines,end,i+1));
 }
 function open(t){
  bot.act('build');
  if(t.quiz)return quiz();
  if(t.pool)return pool(t);
- if(t.choices){speak(t.ask);then();return buttons([...t.choices.map(c=>({label:c.label,go:()=>{play(c.lines,{label:'More fixes',go:()=>open(t)});buttons([{label:'Back to all topics',go:home}],1)}})),{label:'Back to all topics',go:home}])}
+ if(t.choices){speak(t.ask);then();big(false);return buttons([...t.choices.map(c=>({label:c.label,go:()=>{play(c.lines,{label:'Pick another',go:()=>open(t)});buttons([{label:'Back to all topics',go:home}],1)}})),{label:'Back to all topics',go:home}])}
  menu();play(t.lines);
 }
 function pool(t){
- const x=draw(t.pool);menu();
+ const x=draw(t.pool);menu();big(true);
  if(Array.isArray(x)){speak(x[0]);then('I give up!',()=>{speak({t:x[1],face:'wink',do:'jump'});then(t.again,()=>pool(t))})}
  else{speak({face:t.pool==='facts'?'stars':'happy',do:'nod',...(x.t?x:{t:x})});then(t.again,()=>pool(t))}
 }
 function quiz(){
  const qs=mix(ROBOT.quiz).slice(0,5);let n=0,score=0;
- const ask=()=>{const q=qs[n];speak(`Question ${n+1} of ${qs.length}. ${q.q}`);then();
+ const ask=()=>{const q=qs[n];speak(`Question ${n+1} of ${qs.length}. ${q.q}`);then();big(false);
   buttons(mix(q.a).map(a=>({label:a,go:e=>{
    const good=a===q.a[0];score+=good;for(const b of opts.children){b.disabled=true;if(b.textContent===q.a[0])b.className='ok'}if(!good)e.className='no';
    speak(good?{t:`${pick(ROBOT.yay)} ${q.why}`,face:'stars',do:'jump'}:{t:`${pick(ROBOT.almost)} It's "${q.a[0]}". ${q.why}`,do:'nod'});
@@ -175,14 +204,14 @@ function quiz(){
  ask();
 }
 if('speechSynthesis' in window){say.hidden=false;say.onclick=()=>{voice=!voice;say.setAttribute('aria-pressed',voice);say.textContent=voice?'Sound on':'Read aloud';speechSynthesis.cancel();if(voice)speak(line.textContent)}}
-next.hidden=true;line.textContent=ROBOT.hello[0].t;menu();
+next.hidden=true;line.textContent=ROBOT.hello[0].t;then();menu();big(true);main.style.setProperty('--pad',$('talk').offsetHeight+'px');
 say.setAttribute('aria-pressed',false);say.textContent='Read aloud';
 // feeding: pretend plastic scraps, with a safety line first and every fourth bite
 const SNACKS=[['orange','#ff7a1c'],['blueberry blue','#2f7df0'],['lime green','#43c24b'],['bubblegum pink','#ff6fb0'],['lemon yellow','#ffd21f'],['grape purple','#8a4fe8'],['cherry red','#e8323c'],['sky blue','#35c8f5']];
 let bites=0,hush=0,snack=null;const yum=$('yum'),feed=$('feed');yum.hidden=true;
 const munch=()=>{bites++;const n=snack[0],t=bites%4===1?`Crunch, crunch! Only robots eat plastic, though. Never put it in your mouth!`:bites%5===0?'Buuurp! Oops, excuse me!':`${n[0].toUpperCase()+n.slice(1)}! ${pick(ROBOT.yum)}`;yum.textContent=t;yum.hidden=true;void yum.offsetWidth;yum.hidden=false;utter(t);clearTimeout(hush);hush=setTimeout(()=>yum.hidden=true,6000)};
 feed.hidden=false;feed.onclick=()=>{let s;do s=pick(SNACKS);while(s===snack);const was=snack;snack=s;if(!bot.feed)munch();else if(bot.feed(s[1],munch)==='busy')snack=was};
-window.OG={set bot(b){bot=b},hello:()=>{if(line.textContent===ROBOT.hello[0].t)bot.act('wave')}};
+window.OG={set bot(b){bot=b},tap:()=>{if(opts.className==='one')return;if(matchMedia('(max-width:699px)').matches)big(!main.classList.contains('big'));bot.act('jump')},hello:()=>{if(line.textContent===ROBOT.hello[0].t)bot.act('wave')}};
 }
 </script>
 <script>
@@ -260,8 +289,10 @@ try{
   const hd=new THREE.Group();hd.position.set(0,16,0);hd.rotation.x=.75;for(let i=0;i<8;i++){const a=i*Math.PI/4,m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),pal(0xff5c9a));m.scale.set(2.3,.6,1.35);m.position.set(Math.cos(a)*3,0,Math.sin(a)*3);m.rotation.y=-a;m.castShadow=true;hd.add(m)}const mid=new THREE.Mesh(new THREE.SphereGeometry(1.9,14,10),pal(0xffd23f));mid.scale.y=.6;hd.add(mid);bloom.add(hd);bloom.userData.hd=hd;turn.add(bloom);
   for(const[x,z,s]of[[-24,15,.8],[-16,15,1],[-24,25,1],[-16,25,.8],[6,27,.7]]){const g=new THREE.Group();g.position.set(x,1,z);stem(g,3.2*s,.35);leaf(g,3.4*s,.8*s,.3);leaf(g,3.4*s,.8*s,3.4);turn.add(g)}
  }
- const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
- const view=()=>{const tall=ROBOT.tall||0,top=(cam.aspect>1.15?100:98)+tall*1.5,H=top+ex*34,W=66+ex*24,k=2*Math.tan(cam.fov*Math.PI/360),D=Math.max(H/k,W/(k*cam.aspect))+18,y=35+ex*17+tall*.6;cam.position.set(0,y+D*.16,D);cam.lookAt(0,y+2,0)};
+ const bot0=document.getElementById('bot'),talk0=document.getElementById('talk'),phone=matchMedia('(max-width:699px)');let vw=1,vh=1,pad=0,padTo=0,head0=0;
+ const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;if(w!==vw||h!==vh){vw=w;vh=h;R.setSize(w,h,false)}padTo=phone.matches?talk0.offsetHeight+10:0;head0=phone.matches?52:0;bot0.style.setProperty('--pad',phone.matches?talk0.offsetHeight+'px':'0px')};
+ const view=()=>{const free=Math.max(120,vh-pad-head0);cam.aspect=vw/free;cam.setViewOffset(vw,free,0,-head0,vw,vh);
+  const tall=ROBOT.tall||0,top=(cam.aspect>1.15?100:98)+tall*1.5,H=top+ex*34,W=66+ex*24,k=2*Math.tan(cam.fov*Math.PI/360),D=Math.max(H/k,W/(k*cam.aspect))+18,y=35+ex*17+tall*.6;cam.position.set(0,y+D*.16,D);cam.lookAt(0,y+2,0)};
  function step(d){
   t+=d;if(!drag){yaw+=vy*d;vy*=Math.exp(-2.5*d)}turn.rotation.y=yaw;
   ex=damp(ex,exTo,4,d);if(Math.abs(ex-exTo)<.001)ex=exTo;
@@ -294,16 +325,16 @@ try{
   blink-=d;if(blink<-.14)blink=2+Math.random()*3;
   pivot[face+'_eyes'].scale.y=blink<0&&!calm&&!ex?.12:1;pivot[face+'_mouth'].scale.y=talk&&!ex?1+.45*Math.sin(t*17):1;const biting=open>.04||chew;maw.visible=!!biting;pivot[face+'_mouth'].visible=!biting;if(biting){const o=chew?.25+.6*Math.abs(Math.sin(fs*15)):open;maw.position.set(0,pivot[face+'_mouth'].position.y,17.1);maw.scale.set(.75+.35*o,.2+.95*o,.8)}
   if(printing){print+=d/PT;if(print>=1){print=-1;cut.constant=999;noz.visible=false}else{const h=print*77;cut.constant=h;noz.visible=true;const s=t*7,r=h>42?17:h>14?13:9;noz.position.set(Math.sin(s)*r,h,Math.cos(s*.63)*r*.7)}}else{cut.constant=999;noz.visible=false}
-  view();R.render(scene,cam);
+  pad=damp(pad,padTo,9,d);view();R.render(scene,cam);
  }
- c.addEventListener('pointerdown',e=>{drag=e.clientX;vy=0;c.setPointerCapture(e.pointerId)});
- c.addEventListener('pointermove',e=>{if(drag===null)return;const dx=(e.clientX-drag)*.011;drag=e.clientX;yaw+=dx;vy=dx*40});
- for(const k of['pointerup','pointercancel'])c.addEventListener(k,()=>drag=null);
+ c.addEventListener('pointerdown',e=>{drag=e.clientX;vy=0;moved=0;c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(drag===null)return;const dx=(e.clientX-drag)*.011;moved+=Math.abs(e.clientX-drag);drag=e.clientX;yaw+=dx;vy=dx*40});
+ let moved=0;c.addEventListener('pointerup',()=>{if(drag!==null&&moved<8)OG.tap();drag=null});c.addEventListener('pointercancel',()=>drag=null);
  c.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();yaw+=s*.25}});
- ro=new ResizeObserver(fit);ro.observe(stage);fit();load.hidden=true;OG.bot=bot;
+ ro=new ResizeObserver(fit);ro.observe(stage);ro.observe(talk0);fit();pad=padTo;load.hidden=true;const poster=document.getElementById('poster'),posed=!poster.hidden;poster.hidden=true;OG.bot=bot;
  window.OGtest={step,bot,spin:a=>{yaw=a;vy=0},stop:()=>run=false};
  let last=performance.now();
- if(!calm)print=0;if(!calm)setTimeout(()=>still()&&OG.hello(),PT*1000+200);
+ if(!calm&&!posed)print=0;if(!calm)setTimeout(()=>still()&&OG.hello(),posed?500:PT*1000+200);if(posed)yaw=.3;
  requestAnimationFrame(function loop(n){if(!run)return;const d=Math.max(0,Math.min(.05,(n-last)/1000));last=n;if(stage.clientWidth)step(d);requestAnimationFrame(loop)});
 }catch(e){console.error(e);if(still())fail()}
 }
