@@ -131,7 +131,9 @@ const hint=CHIPS_ONLY?"Hold a phone to your Plink's head to wake them up!":'All 
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.body.append(s)});
 // phones only: show the robot's picture full screen at once, while the 3D one loads behind it
-const blowUp=f=>{const p=$('poster');p.src=`friends/${f.id}.webp`;p.hidden=false;$('who').textContent=f.name;$('bot').classList.add('waking');show(true);if(!from)return;
+const blowUp=f=>{const p=$('poster');p.getAnimations().forEach(a=>a.cancel());p.src=`friends/${f.id}.webp`;p.hidden=false;$('who').textContent=f.name;$('bot').classList.add('waking');show(true);
+ // then he fades to a faint outline, ready to be printed
+ p.animate([{filter:'brightness(1) opacity(1)'},{filter:'brightness(0) opacity(.16)'}],{duration:450,delay:from?520:0,fill:'both'});if(!from)return;
  const r=p.getBoundingClientRect(),k=Math.min(r.width/400,r.height/591),s=from.width/(400*k),x=from.x+from.width/2-(r.x+r.width/2),y=from.y+from.height/2-(r.y+r.height/2);
  p.animate([{transform:`translate(${x}px,${y}px) scale(${s})`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,1.25,.4,1)'});from=null};
 const show=on=>{$('home').hidden=on;$('bot').hidden=!on;scrollTo(0,0);if(!on){awake=null;$('poster').hidden=true;$('bot').classList.remove('waking','big');if(window.stop3D)stop3D();if(window.speechSynthesis)speechSynthesis.cancel()}};
@@ -331,10 +333,11 @@ try{
  c.addEventListener('pointermove',e=>{if(drag===null)return;const dx=(e.clientX-drag)*.011;moved+=Math.abs(e.clientX-drag);drag=e.clientX;yaw+=dx;vy=dx*40});
  let moved=0;c.addEventListener('pointerup',()=>{if(drag!==null&&moved<8)OG.tap();drag=null});c.addEventListener('pointercancel',()=>drag=null);
  c.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();yaw+=s*.25}});
- ro=new ResizeObserver(fit);ro.observe(stage);ro.observe(talk0);fit();pad=padTo;load.hidden=true;const poster=document.getElementById('poster'),posed=!poster.hidden;poster.hidden=true;OG.bot=bot;
+ ro=new ResizeObserver(fit);ro.observe(stage);ro.observe(talk0);fit();pad=padTo;load.hidden=true;const poster=document.getElementById('poster'),posed=!poster.hidden;if(posed)poster.animate([{opacity:1},{opacity:0}],{duration:900,fill:'forwards'}).onfinish=()=>{if(still())poster.hidden=true};OG.bot=bot;
  window.OGtest={step,bot,spin:a=>{yaw=a;vy=0},stop:()=>run=false};
  let last=performance.now();
- if(!calm&&!posed)print=0;if(!calm)setTimeout(()=>still()&&OG.hello(),posed?500:PT*1000+200);if(posed)yaw=.3;
+ // waking one up is something the person asked for, so the print always plays
+ print=0;setTimeout(()=>still()&&OG.hello(),PT*1000+200);
  requestAnimationFrame(function loop(n){if(!run)return;const d=Math.max(0,Math.min(.05,(n-last)/1000));last=n;if(stage.clientWidth)step(d);requestAnimationFrame(loop)});
 }catch(e){console.error(e);if(still())fail()}
 }
