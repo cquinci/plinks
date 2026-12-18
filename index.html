@@ -45,7 +45,7 @@ main{min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0
 #stage{position:relative;background:radial-gradient(closest-side at 50% 50%,var(--sky2),var(--sky));height:100vh;height:100dvh;position:sticky;top:0;overflow:hidden}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 #stage canvas:active{cursor:grabbing}
-#feed{position:absolute;z-index:1;right:clamp(12px,3vw,36px);bottom:clamp(12px,2.4vw,28px);min-height:52px;padding:8px 20px 8px 12px;border-radius:26px;background:var(--hot);color:var(--hotink);font-weight:600;display:flex;align-items:center;gap:8px;transition:transform .12s}#feed:active{transform:scale(.94)}#feed svg{width:34px;height:34px}
+#feed{position:absolute;z-index:1;right:clamp(16px,3vw,36px);top:calc(clamp(12px,2.4vw,28px) + 54px);width:78px;padding:8px 4px 7px;border-radius:22px;background:var(--hot);color:var(--hotink);font-size:15px;line-height:1.15;font-weight:600;transition:transform .12s}#feed:active{transform:scale(.92)}#feed svg{display:block;width:36px;height:32px;margin:0 auto 3px}
 #yum{position:absolute;z-index:1;left:clamp(12px,3vw,36px);bottom:clamp(12px,2.4vw,28px);max-width:min(46%,290px);padding:10px 16px;border-radius:20px;background:var(--card);line-height:1.25;animation:pop .3s ease-out}
 #load{position:absolute;inset:auto 16px 40%;text-align:center}
 h1{position:absolute;z-index:1;left:clamp(16px,3vw,36px);top:clamp(12px,2.4vw,28px);margin:0;font-size:clamp(30px,4.4vw,52px);line-height:1;font-weight:600;pointer-events:none}
@@ -66,6 +66,7 @@ h1 small{display:block;font-size:17px;font-weight:500;margin-top:6px}
 #back{align-self:flex-start;min-height:44px;padding:8px 18px;border-radius:22px;background:none;box-shadow:inset 0 0 0 2px var(--ink)}
 footer{font-size:15px;line-height:1.4}
 @media(max-width:699px){
+ #yum{left:16px;right:16px;bottom:24px;max-width:none;padding:8px 14px;font-size:16px;text-align:center}
  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
  #stage{height:43vh;height:43svh;min-height:270px;position:relative;background:radial-gradient(closest-side at 50% 50%,var(--sky2),var(--sky))}
  #talk{justify-content:flex-start;padding:0 16px 20px;gap:12px}
@@ -179,7 +180,7 @@ say.setAttribute('aria-pressed',false);say.textContent='Read aloud';
 const SNACKS=[['orange','#ff7a1c'],['blueberry blue','#2f7df0'],['lime green','#43c24b'],['bubblegum pink','#ff6fb0'],['lemon yellow','#ffd21f'],['grape purple','#8a4fe8'],['cherry red','#e8323c'],['sky blue','#35c8f5']];
 let bites=0,hush=0,snack=null;const yum=$('yum'),feed=$('feed');yum.hidden=true;
 const munch=()=>{bites++;const n=snack[0],t=bites%4===1?`Crunch, crunch! Only robots eat plastic, though. Never put it in your mouth!`:bites%5===0?'Buuurp! Oops, excuse me!':`${n[0].toUpperCase()+n.slice(1)}! ${pick(ROBOT.yum)}`;yum.textContent=t;yum.hidden=true;void yum.offsetWidth;yum.hidden=false;utter(t);clearTimeout(hush);hush=setTimeout(()=>yum.hidden=true,6000)};
-feed.hidden=false;feed.onclick=()=>{let s;do s=pick(SNACKS);while(s===snack);const busy=bot.feed&&bot.feed(s[1],munch);if(busy==='busy')return;snack=s;if(!bot.feed)munch()};
+feed.hidden=false;feed.onclick=()=>{let s;do s=pick(SNACKS);while(s===snack);const was=snack;snack=s;if(!bot.feed)munch();else if(bot.feed(s[1],munch)==='busy')snack=was};
 window.OG={set bot(b){bot=b},hello:()=>{if(line.textContent===ROBOT.hello[0].t)bot.act('wave')}};
 }
 </script>
@@ -190,6 +191,7 @@ async function start3D(still){
 const stage=document.getElementById('stage'),load=document.getElementById('load');
 const fail=()=>{load.hidden=false;load.textContent="My 3D body didn't load, but I can still talk!"};
 try{
+ // with reduced motion on, nothing moves by itself, but everything a person taps still plays
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;R.localClippingEnabled=true;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
  const c=R.domElement;let run=true,ro=null;window.stop3D=()=>{run=false;ro?.disconnect();c.remove();R.dispose();R.forceContextLoss();window.stop3D=()=>{};load.hidden=false;load.textContent='Warming up…'};c.tabIndex=0;c.setAttribute('role','img');c.setAttribute('aria-label',ROBOT.name+' the robot. Use the left and right arrow keys to spin.');stage.prepend(c);
@@ -234,11 +236,11 @@ try{
  // ---------- motion ----------
  let yaw=.42,vy=0,drag=null,t=0,ex=0,exTo=0,print=-1,wave=0,nod=0,jump=0,talk=0,blink=2.5,act=null,as=0;
  const PT=5,ease=LOOK.ease,damp=(a,b,k,d)=>b+(a-b)*Math.exp(-k*d);
- const bot={face:setFace,talk:s=>talk=calm?0:s,act(a){
+ const bot={face:setFace,talk:s=>talk=s,act(a){
   if(a==='explode'){exTo=1;print=-1}else if(a==='build')exTo=0;
-  else if(a==='print'){exTo=0;if(!calm)print=0}
-  else if(!calm&&ik&&ik.moves[a]){if(act!==a){act=a;as=0;wave=0;if(a==='water')grow=.2}}else if(!calm&&a==='wave')wave=2.4;else if(!calm&&a==='nod')nod=1;else if(!calm&&a==='jump')jump=.9},
-  feed(c,done){if(calm){done();return}if(fs>=0)return'busy';exTo=0;act=null;wave=0;print=-1;fs=0;meal={c:new THREE.Color(c).convertSRGBToLinear(),done,eaten:false};food.material.color.copy(meal.c);const q=new THREE.Vector3(Math.random(),Math.random(),Math.random());food.userData.r=q}};
+  else if(a==='print'){exTo=0;print=0}
+  else if(ik&&ik.moves[a]){if(act!==a){act=a;as=0;wave=0;if(a==='water')grow=.2}}else if(a==='wave')wave=2.4;else if(a==='nod')nod=1;else if(a==='jump')jump=.9},
+  feed(c,done){if(fs>=0)return'busy';exTo=0;act=null;wave=0;print=-1;fs=0;meal={c:new THREE.Color(c).convertSRGBToLinear(),done,eaten:false};food.material.color.copy(meal.c);const q=new THREE.Vector3(Math.random(),Math.random(),Math.random());food.userData.r=q}};
  // ---------- feeding ----------
  const coil=new THREE.Curve();coil.getPoint=u=>{const a=u*Math.PI*5.4,r=3.5*(1-u)**.8+.25;return new THREE.Vector3(Math.cos(a)*r,u*6.4-2.6+Math.sin(a*1.7)*.25,Math.sin(a)*r)};
  const food=new THREE.Mesh(new THREE.TubeGeometry(coil,90,1.15,10),pal(0xffffff));food.visible=false;food.castShadow=true;robot.add(food);let fs=-1,meal=null;
@@ -259,7 +261,7 @@ try{
  const view=()=>{const tall=ROBOT.tall||0,top=(cam.aspect>1.15?100:98)+tall*1.5,H=top+ex*34,W=66+ex*24,k=2*Math.tan(cam.fov*Math.PI/360),D=Math.max(H/k,W/(k*cam.aspect))+18,y=35+ex*17+tall*.6;cam.position.set(0,y+D*.16,D);cam.lookAt(0,y+2,0)};
  function step(d){
   t+=d;if(!drag){yaw+=vy*d;vy*=Math.exp(-2.5*d)}turn.rotation.y=yaw;
-  ex=calm?exTo:damp(ex,exTo,4,d);if(Math.abs(ex-exTo)<.001)ex=exTo;
+  ex=damp(ex,exTo,4,d);if(Math.abs(ex-exTo)<.001)ex=exTo;
   for(const n in A){const m=P[n],a=A[n],o=m.userData.at,p=pivot[n]?m.parent:null;m.position.set(o.x+a[0]*ex,o.y+a[1]*ex,o.z+a[2]*ex)}
   const idle=calm?0:1-ex;
   wave=Math.max(0,wave-d);nod=Math.max(0,nod-d);jump=Math.max(0,jump-d);talk=Math.max(0,talk-d);
@@ -272,7 +274,7 @@ try{
   let open=0,chew=0;if(fs>=0){fs+=d;open=ease((fs-.3)/.35)*ease((1-fs)/.12);chew=fs>1&&fs<2?1:0;body.down-=1.4*ease(fs/.4)*ease((1.1-fs)/.2);if(chew)body.hop+=Math.abs(Math.sin(fs*15))*.7}
   robot.position.y=j*9*(1-ex)+body.hop+body.lift;robot.rotation.set(body.dip*.035+body.lean,body.turn,body.roll);
   head.rotation.set((nod?Math.sin((1-nod)*Math.PI*4)*.07:0)+(talk?Math.sin(t*9)*.018:0)+body.down*.1+body.dip*.03+chew*Math.sin(fs*30)*.025,Math.sin(t*.8)*.07*idle*!printing*(1-body.look)+body.look*.3,0);
-  if(fs>=0){const q=Math.min(1,fs/.88),m=mouthAt(),a=new THREE.Vector3(34,34,40),b=new THREE.Vector3(26,92,62),u=q*q*(1.6-.6*q);food.visible=!meal.eaten;food.position.copy(a).multiplyScalar((1-u)**2).addScaledVector(b,2*u*(1-u)).addScaledVector(m,u*u);food.rotation.set(fs*5*food.userData.r.x,fs*7,fs*4*food.userData.r.y);food.scale.setScalar(1.15-.75*ease((q-.72)/.28));
+  if(fs>=0){const q=Math.min(1,fs/.88),m=mouthAt(),a=new THREE.Vector3(34,74,34),b=new THREE.Vector3(26,96,60),u=q*q*(1.6-.6*q);food.visible=!meal.eaten;food.position.copy(a).multiplyScalar((1-u)**2).addScaledVector(b,2*u*(1-u)).addScaledVector(m,u*u);food.rotation.set(fs*5*food.userData.r.x,fs*7,fs*4*food.userData.r.y);food.scale.setScalar(1.15-.75*ease((q-.72)/.28));
    if(q>=1&&!meal.eaten){meal.eaten=true;food.visible=false;meal.done()}
    if(chew&&Math.random()<d*26)toss('crumb',m,meal.c,new THREE.Vector3(rnd(26),10+Math.random()*16,14+Math.random()*16),1,95);
    if(fs>2&&!meal.gulp){meal.gulp=true;jump=.9;flash=2.6;setFace('stars');for(let i=0;i<10;i++)toss('star',m.clone().add(new THREE.Vector3(rnd(40),rnd(24),-4)),pickc([0xffe066,0xffffff]),new THREE.Vector3(rnd(30),18+Math.random()*16,rnd(20)),.8,30)}
@@ -290,13 +292,13 @@ try{
   view();R.render(scene,cam);
  }
  c.addEventListener('pointerdown',e=>{drag=e.clientX;vy=0;c.setPointerCapture(e.pointerId)});
- c.addEventListener('pointermove',e=>{if(drag===null)return;const dx=(e.clientX-drag)*.011;drag=e.clientX;yaw+=dx;vy=calm?0:dx*40});
+ c.addEventListener('pointermove',e=>{if(drag===null)return;const dx=(e.clientX-drag)*.011;drag=e.clientX;yaw+=dx;vy=dx*40});
  for(const k of['pointerup','pointercancel'])c.addEventListener(k,()=>drag=null);
  c.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();yaw+=s*.25}});
  ro=new ResizeObserver(fit);ro.observe(stage);fit();load.hidden=true;OG.bot=bot;
  window.OGtest={step,bot,spin:a=>{yaw=a;vy=0},stop:()=>run=false};
  let last=performance.now();
- if(!calm)print=0;setTimeout(()=>still()&&OG.hello(),calm?0:PT*1000+200);
+ if(!calm)print=0;if(!calm)setTimeout(()=>still()&&OG.hello(),PT*1000+200);
  requestAnimationFrame(function loop(n){if(!run)return;const d=Math.max(0,Math.min(.05,(n-last)/1000));last=n;if(stage.clientWidth)step(d);requestAnimationFrame(loop)});
 }catch(e){console.error(e);if(still())fail()}
 }
