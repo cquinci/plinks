@@ -65,6 +65,7 @@ h1 small{display:block;font-size:17px;font-weight:500;margin-top:6px}
 #opts .hot{background:var(--hot);color:var(--hotink);font-weight:600}#opts .ok{background:var(--ok)}#opts .no{background:var(--no)}
 #opts button:disabled{cursor:default;opacity:1}
 #close{display:none;position:absolute;z-index:1;left:14px;top:12px;width:44px;height:44px;place-items:center;border-radius:50%;background:var(--card)}
+body.solo #close,body.solo #back,body.solo #crew{display:none!important}
 #homenote{max-width:1240px;margin:28px auto 0}
 #back{align-self:flex-start;min-height:44px;padding:8px 18px;border-radius:22px;background:none;box-shadow:inset 0 0 0 2px var(--ink)}
 footer{font-size:15px;line-height:1.4}
@@ -90,7 +91,7 @@ footer{font-size:15px;line-height:1.4}
  #opts.menu button{scroll-snap-align:start}
  #back{display:none}
  #talk footer{display:none}.note{display:block;margin:0;text-align:center;font-size:13px}
- #bot h1{left:66px;top:14px;font-size:27px}#bot h1 small{font-size:15px;margin-top:3px}
+ #bot h1{left:66px;top:14px;font-size:27px}.solo #bot h1{left:16px}#bot h1 small{font-size:15px;margin-top:3px}
  #close{display:grid}
 }
 </style>
@@ -122,12 +123,15 @@ const ROBOTS={};let ROBOT=null;
 // A chip opens this page with its code after the #, such as #og-xxxx. No matching code, no robot.
 const $=i=>document.getElementById(i),crew=$('crew'),phone=matchMedia('(max-width:699px)');let from=null,awake=null,libs=null;
 const el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
-for(const f of FRIENDS){
- const li=el('li'),im=new Image(400,591),open=!CHIPS_ONLY&&f.lines,box=open?el('button'):li;im.src=`friends/${f.id}.webp`;im.alt='';
+// all: may this visitor see every Plink? Yes while testing, and for the owner. A chip opens one robot and nothing else.
+const store={get:()=>{try{return sessionStorage.getItem('plinks')==='all'}catch(e){return false}},set:()=>{try{sessionStorage.setItem('plinks','all')}catch(e){}}};
+let all=!CHIPS_ONLY||store.get();
+const crowd=()=>{document.body.classList.toggle('solo',!all);if(!all||crew.children.length)return;for(const f of FRIENDS){
+ const li=el('li'),im=new Image(400,591),open=f.lines,box=open?el('button'):li;im.src=`friends/${f.id}.webp`;im.alt='';
  box.append(im,el('b',f.name),el('span',f.role));
  if(open){box.type='button';box.className='up';box.onclick=()=>{from=im.getBoundingClientRect();if(phone.matches&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});location.hash=f.id};box.append(el('br'),el('i','Say hi'));li.append(box)}
- crew.append(li)}
-const hint=CHIPS_ONLY?"Hold a phone to your Plink's head to wake them up!":'All the Plinks are awake! Tap "Say hi" to meet one.';$('scanmsg').textContent=hint;
+ crew.append(li)}};crowd();
+const hint=()=>!all?"Hold a phone to your Plink's head to wake them up!":'All the Plinks are awake! Tap "Say hi" to meet one.';$('scanmsg').textContent=hint();
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.body.append(s)});
 // phones only: show the robot's picture full screen at once, while the 3D one loads behind it
@@ -138,11 +142,12 @@ const blowUp=f=>{const p=$('poster');p.getAnimations().forEach(a=>a.cancel());p.
  p.animate([{transform:`translate(${x}px,${y}px) scale(${s})`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,1.25,.4,1)'});from=null};
 const show=on=>{$('home').hidden=on;$('bot').hidden=!on;scrollTo(0,0);if(!on){awake=null;$('poster').hidden=true;$('bot').classList.remove('waking','big');if(window.stop3D)stop3D();if(window.speechSynthesis)speechSynthesis.cancel()}};
 async function find(code){
- if(!CHIPS_ONLY){const f=FRIENDS.find(x=>x.id===code&&x.lines);if(f)return f}
+ if(all){const f=FRIENDS.find(x=>x.id===code&&x.lines);if(f)return f}
  try{const k=await sha(code);return FRIENDS.find(x=>x.key===k)}catch(e){}
 }
 async function route(){
- const code=location.hash.slice(1);if(!code){$('scanmsg').textContent=hint;return show(false)}
+ const code=location.hash.slice(1);if(!code){$('scanmsg').textContent=hint();return show(false)}
+ if(code.startsWith('owner-')){let ok=false;try{ok=await sha(code)===OWNER}catch(e){}if(ok){all=true;store.set();crowd();history.replaceState(null,'',location.pathname+location.search);return route()}}
  const f=await find(code);if(location.hash.slice(1)!==code)return;
  if(!f){show(false);$('scanmsg').textContent="Hmm, I don't know that chip. Try scanning your Plink again!";return}
  if(awake===f.id)return;

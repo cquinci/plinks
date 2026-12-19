@@ -1,6 +1,8 @@
 // false: tap any robot that's awake to open it (for testing).
-// true: a robot only opens when its own chip is scanned.
-const CHIPS_ONLY = false;
+// true: a robot only opens when its own chip is scanned, and nobody sees the others. The GitHub copy is built with this on.
+const CHIPS_ONLY = true;
+// The SHA-256 of the owner's code. The owner link opens every robot, for that browser tab.
+const OWNER = '2f88464025cbc7f73a9000bdc34f64fe45389d91526251cc8a032fdc3ced0ccc';
 
 // Everyone on the home page, in order.
 // lines: the robot's talking file. key: the SHA-256 of the code on its chip, so the code itself is never in the page.
