@@ -1,7 +1,7 @@
 // What the newer Plinks stand on. Each one builds its platform and returns a function that moves it every frame.
 // c has: THREE, turn, tint, slab, seg, arc, pal, toss. Units are mm, the platform is 62 wide, +z is the front.
 const STAGES = {
-  lines: { mat: 0xffffff, castle: 0xffe27a, workshop: 0x7d8b99, moon: 0x9aa1ad, rune: 0x7dffb0, island: 0xe0bb72, club: 0x2b2440, rink: 0xd8323a },
+  lines: { mat: 0xffffff, castle: 0xffe27a, workshop: 0x7d8b99, moon: 0x9aa1ad, rune: 0x7dffb0, island: 0xe0bb72, club: 0x2b2440, rink: 0xd8323a, diamond: 0xffffff, pitch: 0xe8f7ea, clinic: 0x8fd9d0 },
   mat(c) { // puzzle mats for martial arts
     c.tint(0x24549c); for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) c.slab(-18 + i * 18, -18 + k * 18, 17.4, 17.4, (i + k) % 2 ? 0x3f7be0 : 0xe0483f, .5);
   },
@@ -56,5 +56,35 @@ const STAGES = {
     c.tint(0xe6f3fb); c.slab(0, 0, 57, .9, 0xd8323a, .05); c.slab(0, -15, 57, 1.6, 0x2b62c9, .05); c.slab(0, 15, 57, 1.6, 0x2b62c9, .05); c.arc(0, 0, 11, 0, Math.PI * 2);
     const bar = (x, y, z, l, rx, rz, col = 0xe0312f) => { const m = new c.THREE.Mesh(new c.THREE.CylinderGeometry(.55, .55, l, 12), c.pal(col)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; c.turn.add(m) };
     bar(-29, 6, -21, 12, 0, 0); bar(-29 + 17, 6, -21, 12, 0, 0); bar(-20.5, 12, -21, 18, 0, Math.PI / 2); for (let i = 0; i < 8; i++) bar(-28 + i * 2.2, 6, -24.5 + 1.7, 13, .5, 0, 0xffffff);
+  },
+  diamond(c) { // home plate at his feet, the bases behind him
+    c.tint(0x3f9e45); const turned = (x, z, w, d, r, col, h) => { const m = new c.THREE.Mesh(new c.THREE.BoxGeometry(w, h, d), c.pal(col)); m.position.set(x, h / 2, z); m.rotation.y = r; m.receiveShadow = true; c.turn.add(m); return m };
+    turned(0, -2, 39, 39, Math.PI / 4, 0xc98a52, .12); turned(0, -7, 21, 21, Math.PI / 4, 0x4aae50, .2);
+    const dirt = new c.THREE.Mesh(new c.THREE.CylinderGeometry(15, 15, .22, 44), c.pal(0xc98a52)); dirt.position.set(0, .11, 13); dirt.receiveShadow = true; c.turn.add(dirt);
+    for (const [x, z] of [[24, -3], [-24, -3], [0, -26]]) turned(x, z, 4.4, 4.4, Math.PI / 4, 0xffffff, 1).castShadow = true;
+    const sh = new c.THREE.Shape(); sh.moveTo(-3, 2.4); sh.lineTo(3, 2.4); sh.lineTo(3, -.6); sh.lineTo(0, -3.4); sh.lineTo(-3, -.6); const home = new c.THREE.Mesh(new c.THREE.ExtrudeGeometry(sh, { depth: .25, bevelEnabled: false }), c.pal(0xffffff)); home.rotation.x = Math.PI / 2; home.position.set(0, .5, 20); home.receiveShadow = true; c.turn.add(home);
+    c.seg(-7.5, .3, 13, -7.5, .3, 26, -7.5, .3, 26, -13, .3, 26, -13, .3, 26, -13, .3, 13, 7.5, .3, 13, 7.5, .3, 26, 7.5, .3, 26, 13, .3, 26, 13, .3, 26, 13, .3, 13);
+  },
+  pitch(c) { // striped grass and a little goal
+    for (let i = 0; i < 6; i++) c.slab(0, -25.8 + i * 10.3, 61, 10.3, i % 2 ? 0x3fae4e : 0x369b45, .1); c.tint(0x369b45);
+    c.seg(-28, .16, -28, 28, .16, -28, 28, .16, -28, 28, .16, 28, 28, .16, 28, -28, .16, 28, -28, .16, 28, -28, .16, -28, -17, .16, -28, -17, .16, -12, -17, .16, -12, 17, .16, -12, 17, .16, -12, 17, .16, -28); c.arc(0, 28, 12, Math.PI, Math.PI * 2);
+    const bar = (a, b, r, col = 0xffffff) => { const A = new c.THREE.Vector3(...a), B = new c.THREE.Vector3(...b), m = new c.THREE.Mesh(new c.THREE.CylinderGeometry(r, r, A.distanceTo(B), 10), c.pal(col)); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new c.THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); m.castShadow = true; c.turn.add(m) };
+    const x = 23, h = 19, z = -20, zb = -28; bar([-x, 0, z], [-x, h, z], .8); bar([x, 0, z], [x, h, z], .8); bar([-x, h, z], [x, h, z], .8); bar([-x, h, z], [-x, 0, zb], .3); bar([x, h, z], [x, 0, zb], .3); bar([-x, .3, zb], [x, .3, zb], .3);
+    const at = (u, v) => [-x + u * 2 * x, h * (1 - v), z + (zb - z) * v], net = []; for (let i = 1; i < 14; i++) net.push(...at(i / 14, 0), ...at(i / 14, 1)); for (let i = 1; i < 6; i++) net.push(...at(0, i / 6), ...at(1, i / 6)); c.seg(...net);
+  },
+  clinic(c) { // soft mint tiles, a comfy bed and a very good puppy
+    const T = c.THREE; c.tint(0xe3f6f2); for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) if ((i + k) % 2) c.slab(-25 + i * 10, -25 + k * 10, 10, 10, 0xbfeae3, .1);
+    for (const [w, d] of [[11, 3.6], [3.6, 11]]) c.slab(-20, 20, w, d, 0x19b5a5, .3);
+    const cyl = (r, R, h, y, col, p) => { const m = new T.Mesh(new T.CylinderGeometry(r, R, h, 36), c.pal(col)); m.position.y = y; m.castShadow = m.receiveShadow = true; p.add(m); return m };
+    const bed = new T.Group(); bed.position.set(18.5, 0, 20); c.turn.add(bed); cyl(8, 8.6, 1.2, .6, 0x7b5cf0, bed); const rim = new T.Mesh(new T.TorusGeometry(8, 1.5, 12, 40), c.pal(0x9b82ff)); rim.rotation.x = Math.PI / 2; rim.position.y = 1.5; rim.castShadow = rim.receiveShadow = true; bed.add(rim);
+    const FUR = 0xc98748, CRM = 0xfff0d6, DK = 0x2a2320, pup = new T.Group(); pup.position.y = 1.2; pup.rotation.y = -.35; bed.add(pup);
+    const ball = (p, col, r, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new T.Mesh(new T.SphereGeometry(r, 22, 16), c.pal(col)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; p.add(m); return m };
+    ball(pup, FUR, 3.6, 0, 3.6, -1, 1, 1.08, 1); ball(pup, CRM, 2.7, 0, 3.5, 1, .95, 1.1, .7); for (const s of [-1, 1]) { ball(pup, CRM, 1.15, s * 1.7, .9, 2.6, 1, .8, 1.35); ball(pup, FUR, 1.7, s * 3, 1.3, -.4, .8, .8, 1.4) }
+    const hd = new T.Group(); hd.position.set(0, 7.2, .6); pup.add(hd); ball(hd, FUR, 3.6, 0, 1.6, 0, 1.06, .96, .98); ball(hd, CRM, 1.75, 0, .7, 2.7, 1.15, .85, 1); ball(hd, DK, .62, 0, 1.35, 4.35, 1.25, .85, .8); const eyes = [-1, 1].map(s => ball(hd, DK, .58, s * 1.55, 2.2, 2.95, 1, 1.15, .6)); for (const s of [-1, 1]) ball(hd, 0xffffff, .19, s * 1.55 + .18, 2.5, 3.28);
+    const jaw = ball(hd, 0xff7d93, .8, 0, -.45, 3, .9, .4, 1); const ears = [-1, 1].map(s => { const g = new T.Group(); g.position.set(s * 3.1, 3, 0); ball(g, 0x8a5526, 1.5, s * .5, -1.6, 0, .55, 1.45, .95); hd.add(g); return g });
+    const tail = new T.Group(); tail.position.set(0, 2.4, -4.2); ball(tail, FUR, .95, 0, 1.6, -.6, .8, 2.1, .8); pup.add(tail); const scarf = new T.Mesh(new T.TorusGeometry(2.6, .55, 10, 30), c.pal(0x19b5a5)); scarf.rotation.x = Math.PI / 2 - .2; scarf.position.set(0, 6.1, .2); pup.add(scarf);
+    let blink = 2;
+    return (d, b, t) => { const q = b.pup || { hop: 0, chew: 0, wag: 0 }; tail.rotation.z = Math.sin(t * (6 + 14 * q.wag)) * (.3 + .4 * q.wag); tail.rotation.x = -.5; pup.position.y = 1.2 + q.hop * 5; pup.scale.set(1 - q.hop * .05, 1 + q.hop * .07, 1 - q.hop * .05); hd.rotation.set(-.3 * q.hop - .1 * q.wag + (q.chew ? Math.sin(t * 26) * .06 : 0), Math.sin(t * .9) * .18 - .45 * q.wag * (1 - q.chew), Math.sin(t * .6) * .12); ears.forEach((e, i) => e.rotation.z = (i ? 1 : -1) * (.12 + q.hop * .9 + (q.chew ? Math.abs(Math.sin(t * 26)) * .15 : 0))); jaw.position.y = -.45 - .35 * Math.max(q.hop, q.chew * Math.abs(Math.sin(t * 13)));
+      blink -= d; if (blink < -.12) blink = 2 + Math.random() * 3; eyes.forEach(e => e.scale.y = blink < 0 || q.chew ? .25 : 1.15); if (q.chew && Math.random() < d * 12) c.toss('heart', new T.Vector3(18.5 + (Math.random() - .5) * 10, 13, 20 + (Math.random() - .5) * 5), new T.Color([0xff5c9a, 0xff8ab8, 0xff3d6e][Math.random() * 3 | 0]), new T.Vector3((Math.random() - .5) * 9, 15 + Math.random() * 8, (Math.random() - .5) * 6), 1.3, 4, true) };
   }
 };

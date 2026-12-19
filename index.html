@@ -254,14 +254,17 @@ try{
  const cut=new THREE.Plane(new THREE.Vector3(0,-1,0),999),mats=new Set();
  const robot=new THREE.Group();turn.add(robot);
  const grp=(x,y,z,names)=>{const q=new THREE.Group();q.position.set(x,y,z);robot.add(q);for(const n of names){const m=P[n];if(!m)continue;m.position.set(-x,-y,-z);q.add(m)}return q};
- const faces=['happy','wink','stars','fierce'].filter(f=>P[f+'_eyes']);
+ const faces=['happy','wink','stars','fierce','wow','sleepy','love'].filter(f=>P[f+'_eyes']);
  const head=grp(0,42.2,0,[...rig.head,...faces.flatMap(f=>[f+'_shell',f+'_base'])]);
  const ik=rig.arms?LOOK.arms(P,robot,rig.arms):null,armR=ik?null:grp(12.8,35.7,-1.1,rig.armR),armL=ik?null:grp(-12.8,35.7,-1.1,rig.armL);
  grp(0,0,0,rig.body);
  // eyes and mouth get their own pivot so he can blink and talk
  const pivot={};for(const f of faces)for(const k of['eyes','mouth']){const m=P[f+'_'+k];m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,s=m.scale.x,y=(b.min.y+b.max.y)/2*s,q=new THREE.Group();q.position.set(0,y-42.2,0);m.position.set(0,-y,0);q.add(m);head.add(q);pivot[f+'_'+k]=q}
  for(const m of Object.values(P)){m.castShadow=m.receiveShadow=true;LOOK.paint(m.material);m.material.clippingPlanes=[cut];mats.add(m.material);m.userData.at=m.position.clone();if(m.material.name==='glow')m.castShadow=false}
- let face='happy';const setFace=f=>{if(!faces.includes(f))f='happy';face=f;for(const n of faces){for(const k of['shell','base'])if(P[n+'_'+k])P[n+'_'+k].visible=n===f;for(const k of['eyes','mouth'])pivot[n+'_'+k].visible=n===f}};setFace('happy');
+ let face='happy',was='happy';const setFace=f=>{if(!faces.includes(f))f='happy';if(f!==face)was=face;face=f;for(const n of faces){for(const k of['shell','base'])if(P[n+'_'+k])P[n+'_'+k].visible=!!ROBOT.snap||n===f;for(const k of['eyes','mouth'])pivot[n+'_'+k].visible=!!ROBOT.snap||n===f}};setFace('happy');
+ // Fill's faces are whole pieces that push onto a bowtie, so each one gets a handle to move it by
+ const FC=[0,13.6,13.8],held={};if(ROBOT.snap)for(const f of faces){const q=new THREE.Group();q.position.set(...FC);head.add(q);for(const m of[P[f+'_shell'],pivot[f+'_eyes'],pivot[f+'_mouth']]){q.add(m);m.position.x-=FC[0];m.position.y-=FC[1];m.position.z-=FC[2];if(m.isMesh)m.userData.at=m.position.clone()}held[f]=q}
+ let off=0,offTo=0,sw=-1;
  // where each part goes when he comes apart
  const A={...ROBOT.apart};if(ROBOT.apart)for(const f of faces)for(const k of['shell','base','eyes','mouth'])A[f+'_'+k]=A[k];for(const n in A)if(!P[n])delete A[n];
  // nozzle for the printing show
@@ -271,25 +274,25 @@ try{
  let yaw=.42,vy=0,drag=null,t=0,ex=0,exTo=0,print=-1,wave=0,nod=0,jump=0,talk=0,blink=2.5,act=null,as=0;
  const PT=5,ease=LOOK.ease,damp=(a,b,k,d)=>b+(a-b)*Math.exp(-k*d);
  const bot={face:setFace,talk:s=>talk=s,act(a){
-  if(a==='explode'){exTo=1;print=-1}else if(a==='build')exTo=0;
-  else if(a==='print'){exTo=0;print=0}
+  if(a==='swap'&&ROBOT.snap){sw=off>.4?.8:0;offTo=0;print=-1;if(was===face)was=face==='happy'?'wink':'happy'}else if(a==='faceoff'&&ROBOT.snap){offTo=1;print=-1}else if(a==='build')offTo=0;
+  else if(a==='print'){offTo=0;sw=-1;print=0}
   else if(ik&&ik.moves[a]){if(act!==a){act=a;as=0;wave=0;if(a==='water')grow=.2}}else if(a==='wave')wave=2.4;else if(a==='nod')nod=1;else if(a==='jump')jump=.9},
-  feed(c,done){if(fs>=0)return'busy';exTo=0;act=null;wave=0;print=-1;fs=0;meal={c:new THREE.Color(c).convertSRGBToLinear(),done,eaten:false};food.material.color.copy(meal.c);const q=new THREE.Vector3(Math.random(),Math.random(),Math.random());food.userData.r=q}};
+  feed(c,done){if(fs>=0)return'busy';exTo=0;offTo=0;sw=-1;act=null;wave=0;print=-1;fs=0;meal={c:new THREE.Color(c).convertSRGBToLinear(),done,eaten:false};food.material.color.copy(meal.c);const q=new THREE.Vector3(Math.random(),Math.random(),Math.random());food.userData.r=q}};
  // ---------- feeding ----------
  const coil=new THREE.Curve();coil.getPoint=u=>{const a=u*Math.PI*5.4,r=3.5*(1-u)**.8+.25;return new THREE.Vector3(Math.cos(a)*r,u*6.4-2.6+Math.sin(a*1.7)*.25,Math.sin(a)*r)};
  const food=new THREE.Mesh(new THREE.TubeGeometry(coil,90,1.15,10),pal(0xffffff));food.visible=false;food.castShadow=true;robot.add(food);let fs=-1,meal=null;
- const glow=P.happy_eyes.material,maw=new THREE.Mesh(new THREE.TorusGeometry(2.7,.8,12,36),P.happy_eyes.material);maw.visible=false;head.add(maw);const glow0=glow.color.clone();let flash=0;const mouthAt=()=>new THREE.Vector3(0,pivot[face+'_mouth'].position.y,18.6).applyEuler(head.rotation).add(head.position);
+ const glow=P.happy_eyes.material,maw=new THREE.Mesh(new THREE.TorusGeometry(2.7,.8,12,36),P.happy_eyes.material);maw.visible=false;head.add(maw);const glow0=glow.color.clone();let flash=0;const mouthY=()=>pivot[face+'_mouth'].position.y+(ROBOT.snap?FC[1]:0),mouthAt=()=>new THREE.Vector3(0,mouthY(),18.6).applyEuler(head.rotation).add(head.position);
  // ---------- little bits that fly around: crumbs, sparkles, water ----------
- const bits=[],shapes={crumb:new THREE.BoxGeometry(1,.8,1.2),star:new THREE.OctahedronGeometry(.9),drop:new THREE.SphereGeometry(.62,8,6),coin:new THREE.CylinderGeometry(1.5,1.5,.45,18)};
- const toss=kit.toss=(kind,at,col,v,life,g,world)=>{if(bits.length>130)return;const m=new THREE.Mesh(shapes[kind],kind==='star'?new THREE.MeshBasicMaterial({color:col}):new THREE.MeshStandardMaterial({color:col,roughness:.4}));m.position.copy(at);if(!world){robot.updateMatrix();m.position.applyMatrix4(robot.matrix)}m.userData={v,life,max:life,g};turn.add(m);bits.push(m)};
+ const bits=[],shapes={crumb:new THREE.BoxGeometry(1,.8,1.2),star:new THREE.OctahedronGeometry(.9),drop:new THREE.SphereGeometry(.62,8,6),coin:new THREE.CylinderGeometry(1.5,1.5,.45,18)};{const q=new THREE.Shape();q.moveTo(0,-1.5);q.bezierCurveTo(-2.6,.4,-1.4,2.1,0,.8);q.bezierCurveTo(1.4,2.1,2.6,.4,0,-1.5);shapes.heart=new THREE.ExtrudeGeometry(q,{depth:.5,bevelEnabled:false})}
+ const toss=kit.toss=(kind,at,col,v,life,g,world)=>{if(bits.length>130)return;const m=new THREE.Mesh(shapes[kind],kind==='star'||kind==='heart'?new THREE.MeshBasicMaterial({color:col}):new THREE.MeshStandardMaterial({color:col,roughness:.4}));m.position.copy(at);if(!world){robot.updateMatrix();m.position.applyMatrix4(robot.matrix)}m.userData={v,life,max:life,g};turn.add(m);bits.push(m)};
  const rnd=s=>(Math.random()-.5)*s,pickc=a=>new THREE.Color(a[Math.random()*a.length|0]);
  // ---------- Sprout's flower ----------
  let grow=.55,bloom=null;if(ROBOT.floor==='garden'){
   const leaf=(g,y,s,r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),pal(0x3fa34d));m.scale.set(2.6*s,.35*s,1.1*s);m.position.set(Math.cos(r)*2.2*s,y,Math.sin(r)*2.2*s);m.rotation.set(0,-r,.5);m.castShadow=true;g.add(m)};
   const stem=(g,h,r=.45)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.3,h,10),pal(0x3f9142));m.position.y=h/2;m.castShadow=true;g.add(m)};
-  ik.pose({act:'water',s:2});const at=ik.spout();bloom=new THREE.Group();bloom.position.set(at.x+.5,1,Math.min(28,at.z+1.5));stem(bloom,15);leaf(bloom,5,1,.4);leaf(bloom,8,1,3.4);
+  bloom=new THREE.Group();bloom.position.set(18,1,26.5);stem(bloom,15);leaf(bloom,5,1,.4);leaf(bloom,8,1,3.4);
   const hd=new THREE.Group();hd.position.set(0,16,0);hd.rotation.x=.75;for(let i=0;i<8;i++){const a=i*Math.PI/4,m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),pal(0xff5c9a));m.scale.set(2.3,.6,1.35);m.position.set(Math.cos(a)*3,0,Math.sin(a)*3);m.rotation.y=-a;m.castShadow=true;hd.add(m)}const mid=new THREE.Mesh(new THREE.SphereGeometry(1.9,14,10),pal(0xffd23f));mid.scale.y=.6;hd.add(mid);bloom.add(hd);bloom.userData.hd=hd;turn.add(bloom);
-  for(const[x,z,s]of[[-24,15,.8],[-16,15,1],[-24,25,1],[-16,25,.8],[6,27,.7]]){const g=new THREE.Group();g.position.set(x,1,z);stem(g,3.2*s,.35);leaf(g,3.4*s,.8*s,.3);leaf(g,3.4*s,.8*s,3.4);turn.add(g)}
+  for(const[x,z,s]of[[-24,15,.8],[-16,15,1],[-24,25,1],[-16,25,.8],[6,25,.7]]){const g=new THREE.Group();g.position.set(x,1,z);stem(g,3.2*s,.35);leaf(g,3.4*s,.8*s,.3);leaf(g,3.4*s,.8*s,3.4);turn.add(g)}
  }
  const bot0=document.getElementById('bot'),talk0=document.getElementById('talk'),phone=matchMedia('(max-width:699px)');let vw=1,vh=1,pad=0,padTo=0,head0=0;
  const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;if(w!==vw||h!==vh){vw=w;vh=h;R.setSize(w,h,false)}padTo=phone.matches?talk0.offsetHeight+10:0;head0=phone.matches?52:0;bot0.style.setProperty('--pad',phone.matches?talk0.offsetHeight+'px':'0px')};
@@ -299,6 +302,12 @@ try{
   t+=d;if(!drag){yaw+=vy*d;vy*=Math.exp(-2.5*d)}turn.rotation.y=yaw;
   ex=damp(ex,exTo,4,d);if(Math.abs(ex-exTo)<.001)ex=exTo;
   for(const n in A){const m=P[n],a=A[n],o=m.userData.at,p=pivot[n]?m.parent:null;m.position.set(o.x+a[0]*ex,o.y+a[1]*ex,o.z+a[2]*ex)}
+  if(ROBOT.snap){off=damp(off,offTo,5,d);if(Math.abs(off-offTo)<.002)off=offTo;
+   for(const f of faces){const q=held[f];q.visible=f===face;q.position.set(FC[0],FC[1]-27*off*off,FC[2]+15*off*(2-off));q.rotation.set(.25*off,Math.PI*off,0);q.scale.setScalar(1)}
+   // swap: the old face pops off one way, the new one comes in from the other and pushes on
+   if(sw>=0){sw+=d;const go=(q,u,k)=>{q.visible=u<.98;q.position.set(FC[0]+24*k*u*u,FC[1]+6*Math.sin(u*Math.PI),FC[2]+26*Math.min(1,u*2.2));q.rotation.set(0,1.9*k*Math.max(0,u*1.5-.5),0);q.scale.setScalar(u>.75?Math.max(.01,(1-u)*4):1)};
+    if(sw<1){go(held[was],ease(sw/1),-1);if(was!==face)held[face].visible=false}else if(sw<2.1)go(held[face],1-ease((sw-1)/1.1),1);
+    else{sw=-1;jump=.9;for(let i=0;i<12;i++)toss('star',new THREE.Vector3(rnd(34),56+rnd(22),20),pickc([0xffe066,0xffffff,0x35c8f5]),new THREE.Vector3(rnd(34),12+Math.random()*14,8+Math.random()*12),.8,30)}}}
   const idle=calm?0:1-ex;
   wave=Math.max(0,wave-d);nod=Math.max(0,nod-d);jump=Math.max(0,jump-d);talk=Math.max(0,talk-d);
   const w=ease(Math.min(1,wave/.35,(2.4-wave)/.35))*(wave>0)*(1-ex),printing=print>=0;
@@ -321,11 +330,11 @@ try{
   if(stage3)stage3(d,body,t);robot.scale.setScalar(body.scale===undefined?1:body.scale);
   if(body.fx)for(const f of body.fx)if(Math.random()<d*f.rate)toss(f.k,f.p.clone().add(new THREE.Vector3(rnd(3),rnd(3),rnd(3))),pickc(f.cs),new THREE.Vector3(rnd(f.v*2),rnd(f.v)+f.v*.4,rnd(f.v*2)),.7,f.g);
   if(body.steam)for(let i=0;i<2;i++)toss('star',ik.cake().add(new THREE.Vector3(rnd(10),1,rnd(10))),pickc([0xffffff,0xffe9c2]),new THREE.Vector3(rnd(12),14+Math.random()*12,rnd(12)),.6,12);
-  if(body.pour&&Math.random()<d*60){toss('drop',ik.spout().add(new THREE.Vector3(rnd(2.6),0,rnd(2))),new THREE.Color(0x2f9df0),new THREE.Vector3(rnd(3),-6,5+rnd(3)),.55,110)}
-  if(body.pour)grow=Math.min(1,grow+d*.38);if(bloom){const g=.25+.75*ease(grow);bloom.scale.set(g,g*(1+Math.sin(t*6)*.02*(body.pour||0)),g);bloom.userData.hd.scale.setScalar(.25+.75*ease(grow*1.6-.6));bloom.rotation.z=Math.sin(t*1.3)*.04}
-  for(let i=bits.length;i--;){const m=bits[i],u=m.userData;u.life-=d;u.v.y-=u.g*d;m.position.addScaledVector(u.v,d);m.rotation.x+=d*6;m.rotation.y+=d*5;m.scale.setScalar(Math.min(1,u.life/u.max*1.8));if(u.life<=0||m.position.y<.3){turn.remove(m);m.material.dispose();bits.splice(i,1)}}
+  if(body.pour&&Math.random()<d*60){toss('drop',ik.spout().add(new THREE.Vector3(rnd(2.6),0,rnd(2))),new THREE.Color(0x2f9df0),new THREE.Vector3(rnd(3),-6,19+rnd(3)),.42,110)}
+  if(body.pour)grow=Math.min(1,grow+d*.38);if(bloom){const g=.2+.54*ease(grow);bloom.scale.set(g,g*(1+Math.sin(t*6)*.02*(body.pour||0)),g);bloom.userData.hd.scale.setScalar(.25+.75*ease(grow*1.6-.6));bloom.rotation.z=Math.sin(t*1.3)*.04}
+  for(let i=bits.length;i--;){const m=bits[i],u=m.userData;u.life-=d;u.v.y-=u.g*d;m.position.addScaledVector(u.v,d);if(m.geometry===shapes.heart)m.rotation.y=-yaw;else{m.rotation.x+=d*6;m.rotation.y+=d*5}m.scale.setScalar(Math.min(1,u.life/u.max*1.8));if(u.life<=0||m.position.y<.3){turn.remove(m);m.material.dispose();bits.splice(i,1)}}
   blink-=d;if(blink<-.14)blink=2+Math.random()*3;
-  pivot[face+'_eyes'].scale.y=blink<0&&!calm&&!ex?.12:1;pivot[face+'_mouth'].scale.y=talk&&!ex?1+.45*Math.sin(t*17):1;const biting=open>.04||chew;maw.visible=!!biting;pivot[face+'_mouth'].visible=!biting;if(biting){const o=chew?.25+.6*Math.abs(Math.sin(fs*15)):open;maw.position.set(0,pivot[face+'_mouth'].position.y,17.1);maw.scale.set(.75+.35*o,.2+.95*o,.8)}
+  pivot[face+'_eyes'].scale.y=blink<0&&!calm&&!ex?.12:1;pivot[face+'_mouth'].scale.y=talk&&!ex?1+.45*Math.sin(t*17):1;const biting=open>.04||chew;maw.visible=!!biting;pivot[face+'_mouth'].visible=!biting;if(biting){const o=chew?.25+.6*Math.abs(Math.sin(fs*15)):open;maw.position.set(0,mouthY(),17.1);maw.scale.set(.75+.35*o,.2+.95*o,.8)}
   if(printing){print+=d/PT;if(print>=1){print=-1;cut.constant=999;noz.visible=false}else{const h=print*77;cut.constant=h;noz.visible=true;const s=t*7,r=h>42?17:h>14?13:9;noz.position.set(Math.sin(s)*r,h,Math.cos(s*.63)*r*.7)}}else{cut.constant=999;noz.visible=false}
   pad=damp(pad,padTo,9,d);view();R.render(scene,cam);
  }

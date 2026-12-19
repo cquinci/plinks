@@ -23,4 +23,7 @@ const FRIENDS = [
   { id: 'pirate', name: 'Patch', role: 'Pirate', likes: 'treasure maps', lines: 'pirate.js', key: '334161b6fb27b164318b241a2a78245df8bbb7f4881fc7ef5acd50a2cfac468b' },
   { id: 'dj', name: 'Wub', role: 'DJ', likes: 'music', lines: 'dj.js', key: '39aaf9674ac6871ed19b67bceada872b2f7a0214156804626c1b842fdb592f8f' },
   { id: 'hockey', name: 'Puck', role: 'Hockey player', likes: 'ice hockey', lines: 'hockey.js', key: '7d90c4971b226197221ed812a512f1992ccfe93a581bc3535be9533010768dab' },
+  { id: 'baseball', name: 'Bunt', role: 'Baseball player', likes: 'home runs', lines: 'baseball.js', key: '39a812553729d64ce2174458c1cb0b2c03bf268d649049558c83daa82049226a' },
+  { id: 'soccer', name: 'Nutmeg', role: 'Soccer player', likes: 'scoring goals', lines: 'soccer.js', key: '5e1c03635671b0de2a2148112376ecbfb34de76903ced2b395d4779560c671c4' },
+  { id: 'veterinarian', name: 'Paws', role: 'Veterinarian', likes: 'helping animals', lines: 'veterinarian.js', key: '536a90ac61b93c29941f2c6166da04e9dce7d26bd08193d4e84c7745dea1ca01' },
 ];

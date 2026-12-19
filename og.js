@@ -1,22 +1,12 @@
 // Everything Fill can say. Each robot gets a file like this one.
-// A line is a string, or {t: text, face: 'happy' | 'wink' | 'stars', do: 'wave' | 'print' | 'explode' | 'build' | 'nod' | 'jump'}
+// A line is a string, or {t: text, face: 'happy' | 'wink' | 'stars' | 'wow' | 'sleepy' | 'love', do: 'wave' | 'print' | 'swap' | 'faceoff' | 'nod' | 'jump'}
 ROBOTS['original'] = {
   name: 'Fill',
   topic: '3D printing',
   model: 'og-model.json',
   floor: 'printbed',
-  // which parts move together, and where each one goes when he comes apart (mm)
-  rig: {
-    head: ['head', 'chin', 'ear_R', 'ear_L'],
-    armR: ['upper_arm_R', 'forearm_R'],
-    armL: ['upper_arm_L', 'forearm_L'],
-    body: ['torso', 'legs', 'buckle', 'vest', 'boot_R', 'boot_L', 'buckle_pad', 'neck']
-  },
-  apart: {
-    head: [0, 34, 0], chin: [0, 20, 0], ear_R: [14, 34, 0], ear_L: [-14, 34, 0], neck: [0, 14, 0], vest: [0, 9, -16], torso: [0, 4, 0],
-    buckle: [0, 4, 12], buckle_pad: [0, 4, 20], legs: [0, -1, 0], upper_arm_R: [9, 6, 0], upper_arm_L: [-9, 6, 0], forearm_R: [15, -1, 0],
-    forearm_L: [-15, -1, 0], boot_R: [6, 0, 16], boot_L: [-6, 0, 16], shell: [0, 34, 24], base: [0, 34, 14], eyes: [0, 34, 14], mouth: [0, 34, 14]
-  },
+  snap: true, // his faces are whole pieces that come off
+  rig: { head: ['head'], armR: ['arm_R'], armL: ['arm_L'], body: ['body', 'buckle', 'pad', 'vest', 'strings', 'boots', 'neck'] },
   hello: [{ t: "Hi, I'm Fill, the very first Plink! Fill is short for filament, the plastic I'm printed from. What should we do first?", do: 'wave' }],
   back: ["What do you want to do next?", "I've got plenty more. Pick another one!", "That was fun! What's next?"],
 
@@ -25,22 +15,23 @@ ROBOTS['original'] = {
     { id: 'how', label: 'How does it work?', lines: [
       "A 3D printer melts plastic and draws with it. It's a bit like a tiny hot glue gun that a computer steers!",
       { t: "First it draws one flat layer. Then it moves up a tiny bit and draws the next layer on top. Watch!", do: 'print' },
-      "My layers are 0.12 millimeters thick. That's only a little thicker than a sheet of paper!",
+      "My layers are 0.2 millimeters thick. That's about as thick as two sheets of paper!",
       { t: "Stack up hundreds of layers and you get a robot. Ta-da!", do: 'jump', face: 'stars' } ] },
     { id: 'quiz', label: 'Quiz me', quiz: true },
-    { id: 'apart', label: 'Take me apart', lines: [
-      { t: "Pop! I'm made of 18 main parts. Spin me around and see if you can find my boots.", do: 'explode', face: 'stars' },
-      "My parts push together with little pegs and pins, so I don't need any glue.",
-      "Each color gets printed on its own. That way the printer doesn't waste plastic switching colors.",
-      "Here's a secret: there's a chip sealed inside my head! The printer pauses, a grown-up drops the chip in, and then the printer closes me up.",
-      { t: "Okay, back together. Much better!", do: 'build' } ] },
+    { id: 'swap', label: 'Swap my face', lines: [
+      { t: "Watch this! My face pops right off, and another one pushes on.", do: 'swap', face: 'love' },
+      { t: "See the bowtie shape inside my head? Every face has a matching slot in the back. Push it on straight and it stays put.", do: 'faceoff' },
+      { t: "Sometimes I'm surprised...", do: 'swap', face: 'wow' },
+      { t: "...and sometimes I'm sleepy. I have six faces to pick from!", do: 'swap', face: 'sleepy' },
+      { t: "Everything else is one solid piece. Head, arms, boots, even my hoodie strings all get printed together!", do: 'jump', face: 'happy' },
+      { t: "Here's a secret: there's a spot for a chip inside my head! The printer pauses, a grown-up drops the chip in, and then the printer closes me up.", face: 'wink' } ] },
     { id: 'joke', label: 'Tell me a joke', pool: 'jokes', again: 'Another joke' },
     { id: 'fact', label: 'Fun fact', pool: 'facts', again: 'Another fact' },
     { id: 'plastic', label: "What's filament?", lines: [
       "Filament is plastic string wrapped around a big spool. It's like ink for a 3D printer, and it's how I got my name!",
       { t: "I'm designed to be printed in PLA. It's made from plants, like corn. So I'm kind of a corn robot!", face: 'wink' },
       "There are other kinds too. PETG is extra tough. TPU is bendy, like a squishy phone case.",
-      { t: "Filament comes in tons of colors. Mine are silver, orange, black and cyan. What colors would you pick?", do: 'nod' } ] },
+      { t: "Filament comes in tons of colors. Mine are silver, orange, white, black and cyan. What colors would you pick?", do: 'nod' } ] },
     { id: 'make', label: 'What can I make?', pool: 'ideas', again: 'Another idea' },
     { id: 'design', label: 'Design tips', pool: 'tips', again: 'Another tip' },
     { id: 'help', label: 'Fix my print', ask: "Uh-oh! Every maker has prints that go wrong, even the experts. What does yours look like?", choices: [
@@ -72,8 +63,8 @@ ROBOTS['original'] = {
     "People 3D print hands and arms for kids and grown-ups who need them.",
     "The hole in most printer nozzles is only 0.4 millimeters wide. That's about as thick as four sheets of paper!",
     "I'm designed to be 75 millimeters tall. That's about as tall as a sticky note!",
-    "When a printer switches colors, it squirts out a curly little blob of plastic. Makers call it printer poop!",
-    "Printing all my parts should take about three hours and about 35 grams of plastic."
+    "When a printer switches colors, it squirts out a curly little blob of plastic. Makers call it printer poop! I have four colors in my body, so I make lots of it.",
+    "Printing my body should take a bit over five hours. My six faces take about one more!"
   ],
   ideas: [
     "Make a name tag for your backpack. Pick big, chunky letters so they print nicely!",
@@ -92,7 +83,7 @@ ROBOTS['original'] = {
     "Want two parts to fit together? Leave a tiny gap between them, or they'll get stuck.",
     "Print a small test first. If something's wrong, you'll find out fast and save plastic.",
     "Start with a drawing on paper. Lots of great designs start as a doodle!",
-    "Big model? Split it into parts, like me! Each part can lie flat and print better."
+    "Want to change something later? Make it a part that comes off, like my faces!"
   ],
   // The first answer is the right one. The page shuffles them.
   quiz: [
@@ -104,7 +95,7 @@ ROBOTS['original'] = {
     { q: "What can hold up parts that hang in the air?", a: ["Supports", "Balloons", "Magnets"], why: "Supports are extra pieces you snap off when the print is done." },
     { q: "Which plastic is bendy?", a: ["TPU", "PLA", "PETG"], why: "TPU is stretchy, so it's great for phone cases." },
     { q: "Your print turned into spaghetti. What should you do first?", a: ["Press stop", "Grab it", "Add sauce"], why: "Stop the printer, let it cool, then clean up with a grown-up." },
-    { q: "How do my parts stay together?", a: ["Pegs and pins", "Lots of glue", "Sticky tape"], why: "They push together, so there's no glue at all." }
+    { q: "What holds my face on?", a: ["A bowtie shape", "Lots of glue", "Sticky tape"], why: "The bowtie fits into a slot in the back of my face. No glue at all!" }
   ],
   yay: ["You got it!", "Yes! Great job!", "Woo-hoo, that's right!", "Nailed it!"],
   almost: ["Good try!", "So close!", "Nice guess!"],
