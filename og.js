@@ -6,7 +6,7 @@ ROBOTS['original'] = {
   model: 'og-model.json',
   floor: 'printbed',
   snap: true, // his faces are whole pieces that come off
-  rig: { head: ['head'], armR: ['arm_R'], armL: ['arm_L'], body: ['body', 'buckle', 'pad', 'vest', 'strings', 'boots', 'neck'] },
+  rig: { head: ['head'], body: ['body', 'buckle', 'pad', 'vest', 'strings', 'boots', 'neck'], arms: LOOK.rigs['original'] },
   hello: [{ t: "Hi, I'm Fill, the very first Plink! Fill is short for filament, the plastic I'm printed from. What should we do first?", do: 'wave' }],
   back: ["What do you want to do next?", "I've got plenty more. Pick another one!", "That was fun! What's next?"],
 

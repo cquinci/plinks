@@ -203,6 +203,7 @@ LOOK.arms = (P, robot, rig) => {
   };
 };
 LOOK.rigs = {
+  original: { R: {}, L: {} },
   basketball: { R: { ball: [372, -165, 590] }, L: {} },
   'card-collector': { R: { hold: { w: [398, -205, 548], f: [.1, .1, 1], n: [-.22, -1, .08], pole: [.5, .5, -1] }, item: ['card', 'cardblue', 'cardstar', 'cardbar'] }, L: {} },
   football: { R: { hold: { w: [424, -62, 500], f: [.62, -.78, .1], n: [-.78, -.6, -.1], pole: [.6, 1, -.3] }, item: ['football', 'fstripes', 'laces'] }, L: {} },
